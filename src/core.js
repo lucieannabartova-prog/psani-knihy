@@ -1,9 +1,9 @@
 // Data, ukládání, záloha na GitHub, volání AI, místní kontroly a export.
 
 const uid = () => Math.random().toString(36).slice(2, 9);
-const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null });
-const novaPostava = (o = {}) => ({ id: uid(), name: '', chat: [], draft: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
-const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null });
+const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, scenes: [], rels: [], curve: {}, lines: [], notes: [] });
+const novaPostava = (o = {}) => ({ id: uid(), name: '', chat: [], draft: '', talk: [], talkDraft: '', moment: '', photo: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
+const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null, author: '', audience: '', mood: '', intent: '', world: [], lines: [], notes: [], noteDraft: '', studio: {}, studioDraft: '', board: null, whatifs: [], whatDraft: '', pub: {}, log: {} });
 const novyStav = () => { const b = novaKniha(); return { v: 1, rev: 0, books: [b], current: b.id, voice: { samples: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
 
 function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodit
@@ -14,6 +14,7 @@ function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodi
     const n = { ...novaKniha(), ...b };
     n.chapters = (b.chapters && b.chapters.length ? b.chapters : [novaKapitola()]).map(c => ({ ...novaKapitola(), ...c }));
     n.characters = (b.characters || []).map(c => novaPostava(c));
+    if (txt(n.ideas).trim()) { n.notes.push({ id: uid(), text: n.ideas.trim(), kind: 'Poznámka', link: '', at: Date.now() }); n.ideas = ''; }
     return n;
   });
   if (!s.books.some(b => b.id === s.current)) s.current = s.books[0].id;
@@ -36,7 +37,7 @@ const DB = {
   set: (k, v) => new Promise((ok, ko) => { const t = DB.db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }),
 };
 const Nast = {
-  data: { provider: 'rucne', claudeKey: '', geminiKey: '', writeModel: 'claude-opus-5-6', checkModel: 'claude-sonnet-5-6', geminiModel: 'gemini-3.5-flash', autoCheck: true, preCheck: true, spent: 0, ghToken: '', ghRepo: '', ghSha: '', ghRev: 0 },
+  data: { provider: 'rucne', claudeKey: '', geminiKey: '', writeModel: 'claude-opus-5-6', checkModel: 'claude-sonnet-5-6', geminiModel: 'gemini-3.5-flash', autoCheck: true, preCheck: true, spent: 0, month: '', limit: 10, theme: 'auto', krit: 2, podrob: 2, studioKap: true, ghToken: '', ghRepo: '', ghSha: '', ghRev: 0 },
   load() { try { Object.assign(Nast.data, JSON.parse(localStorage.getItem('psani-knihy-nastaveni') || '{}')); } catch { /* bez úložiště jen do zavření */ } },
   save() { try { localStorage.setItem('psani-knihy-nastaveni', JSON.stringify(Nast.data)); } catch { /* dtto */ } },
 };
@@ -140,6 +141,7 @@ async function claude({ system, user, images = [] }, model, signal, onText) {
     else if (ev.type === 'error') throw new Error('Spojení s AI spadlo uprostřed. Zkus to znovu.');
   }
   const c = CENY[model];
+  const mesic = new Date().toISOString().slice(0, 7); if (Nast.data.month !== mesic) { Nast.data.month = mesic; Nast.data.spent = 0; }
   if (c) { Nast.data.spent += (vstup * c[0] + vystup * c[1]) / 1e6; Nast.save(); }
   if (!stop) throw new Error('Odpověď se přerušila uprostřed. Zkus to znovu.');
   return { out, konec: stop === 'end_turn' ? '' : stop === 'refusal' ? 'odmitnuto' : 'useknuto' };
@@ -168,9 +170,9 @@ async function gemini({ system, user, images = [] }, signal, onText) {
   return { out, konec: stop === 'STOP' ? '' : stop === 'MAX_TOKENS' ? 'useknuto' : 'odmitnuto' };
 }
 
-async function zmensi(file) { // screenshot na JPEG, ve kterém je text pořád čitelný
+async function zmensi(file, max = 2000) { // screenshot na JPEG, ve kterém je text pořád čitelný
   const b = await createImageBitmap(file);
-  const m = Math.min(1, 2000 / Math.max(b.width, b.height));
+  const m = Math.min(1, max / Math.max(b.width, b.height));
   const c = document.createElement('canvas'); c.width = Math.round(b.width * m); c.height = Math.round(b.height * m);
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close();
   return c.toDataURL('image/jpeg', 0.85).split(',')[1];

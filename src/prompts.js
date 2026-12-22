@@ -71,23 +71,23 @@ const pole = (l, v) => (v && String(v).trim() ? `${l}: ${String(v).trim()}\n` : 
 
 function knihaBlok(b) {
   return `<kniha>
-${pole('Název', b.title)}${pole('Žánr', b.genre)}${pole('Vypráví se', b.person)}${pole('Čas', b.tense)}${pole('Milostné scény', b.heat)}${pole('O čem to je', b.premise)}${pole('Co hlavní postava chce', b.want)}${pole('Co jí stojí v cestě', b.obstacle)}${pole('Co ztratí, když to nevyjde', b.stakes)}${pole('Téma pod povrchem', b.theme)}${pole('Co příběh rozjede', b.beat1)}${pole('Zlom uprostřed', b.beat2)}${pole('Nejhorší chvíle', b.beat3)}${pole('Konec', b.beat4)}</kniha>`;
+${pole('Název', b.title)}${pole('Žánr', b.genre)}${pole('Vypráví se', b.person)}${pole('Čas', b.tense)}${pole('Pro koho je', b.audience)}${pole('Atmosféra', b.mood)}${pole('Co chce autorka knihou říct', b.intent)}${pole('Milostné scény', b.heat)}${pole('O čem to je', b.premise)}${pole('Co hlavní postava chce', b.want)}${pole('Co jí stojí v cestě', b.obstacle)}${pole('Co ztratí, když to nevyjde', b.stakes)}${pole('Téma pod povrchem', b.theme)}${pole('Co příběh rozjede', b.beat1)}${pole('Zlom uprostřed', b.beat2)}${pole('Nejhorší chvíle', b.beat3)}${pole('Konec', b.beat4)}</kniha>`;
 }
 
 const POLE_POSTAVY = [
-  ['role', 'Role v příběhu'], ['age', 'Věk'], ['job', 'Práce a zázemí'], ['looks', 'Vzhled'], ['traits', 'Povaha'],
-  ['want', 'Co chce'], ['fear', 'Čeho se bojí, co si nalhává'], ['never', 'Co by nikdy neudělala / neudělal'],
-  ['limits', 'Co umí a neumí, zdraví'], ['speech', 'Jak mluví'], ['sample', 'Ukázky její nebo jeho řeči'], ['relations', 'Vztahy'], ['past', 'Minulost'], ['arc', 'Jak se má změnit'],
+  ['nick', 'Přezdívky'], ['role', 'Role v příběhu'], ['age', 'Věk'], ['job', 'Práce a zázemí'], ['looks', 'Vzhled'], ['traits', 'Povaha'],
+  ['want', 'Co chce'], ['need', 'Co doopravdy potřebuje'], ['values', 'Na čem jí nebo jemu záleží'], ['fear', 'Čeho se bojí, co si nalhává'], ['never', 'Co by nikdy neudělala / neudělal'],
+  ['stress', 'Jak se chová ve stresu a v hádce'], ['habits', 'Zvyky a gesta'], ['limits', 'Co umí a neumí, zdraví'], ['speech', 'Jak mluví'], ['sample', 'Ukázky její nebo jeho řeči'], ['relations', 'Vztahy'], ['past', 'Minulost'], ['arc', 'Jak se má změnit'],
 ];
 
 function postavyBlok(b, ch) {
   const pred = predKapitolami(b, ch);
-  if (!b.characters.length) return '<postavy>Zatím žádné karty.</postavy>';
+  if (!b.characters.length) return '<postavy>Zatím žádné karty.</postavy>' + svetVztahyBlok(b, ch);
   return `<postavy>\n${b.characters.map(c => {
     let stav = '';
     for (const p of pred) for (const s of p.states || []) if (stejneJmeno(s.name, c.name)) stav = `${s.state} (po kapitole „${p.title || 'bez názvu'}“)`;
     return `## ${c.name || 'Beze jména'}\n${POLE_POSTAVY.map(([k, l]) => pole(l, c[k])).join('')}${pole('Aktuální stav', stav)}`;
-  }).join('\n')}</postavy>`;
+  }).join('\n')}</postavy>${svetVztahyBlok(b, ch)}`;
 }
 const stejneJmeno = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 function predKapitolami(b, ch) {
@@ -98,7 +98,7 @@ function predKapitolami(b, ch) {
 function dejBlok(b, ch) {
   const pred = predKapitolami(b, ch);
   const po = ch ? b.chapters.slice(b.chapters.findIndex(c => c.id === ch.id) + 1) : [];
-  const radek = (c, i) => `${i}. ${c.title || 'bez názvu'}${c.when ? ` [${c.when}]` : ''}: ${c.summary || c.brief || 'zatím prázdná'}`;
+  const radek = (c, i) => `${i}. ${c.title || 'bez názvu'}${c.when ? ` [${c.when}]` : ''}: ${c.summary || (c.brief ? 'PLÁN, ještě nenapsáno: ' + c.brief : 'zatím prázdná')}${zastaraly(c) ? ' (text se od tohohle shrnutí změnil)' : ''}`;
   const vi = [...(b.known || []).map(k => `${k.term}: ${k.how}`), ...pred.flatMap(c => (c.explained || []).map(x => `${x.term}: ${x.how}`))];
   const poradi = id => b.chapters.findIndex(c => c.id === id);
   const tady = ch ? poradi(ch.id) : b.chapters.length;
@@ -175,8 +175,8 @@ CO HLÍDÁŠ
 - postava: chování, řeč, znalosti nebo schopnosti, které odporují kartě postavy, a text to nezdůvodnil. Vědomá změna, kterou text připravil, chyba není.
 - realita: co se nemůže stát. Zranění a únava, čas a vzdálenosti, počasí a roční doba, peníze, předpisy a postupy v práci, jak funguje tělo.
 - vysvetleni: slovo, osoba, místo nebo událost, které čtenář nemá odkud znát, protože nejsou v seznamu „co už čtenář ví“, text je nevysvětlil a nejsou všeobecně známé. Záměrné tajemství, u kterého je jasné, že se vysvětlí později, chyba není.
-- navaznost: rozpor s předchozími kapitolami nebo uvnitř kapitoly (kdo kde je, co má na sobě, kdo co ví, kolikátého je).
-- remeslo: skákání mezi hlavami v jedné scéně, dlouhý výklad, scéna bez cíle nebo změny, opakování stejné emoce, uspěchané rozuzlení, dialog, který zní jako z papíru${pasti ? `, a také: ${pasti}` : ''}.
+- navaznost: rozpor s předchozími kapitolami, vztahy a potvrzenými fakty světa knihy nebo uvnitř kapitoly (kdo kde je, co má na sobě, kolikátého je, věk, roční doba, a jestli postava ví něco, co ještě vědět nemůže).
+- remeslo: skákání mezi hlavami v jedné scéně, dlouhý výklad, scéna bez cíle nebo změny, opakování stejné emoce, uspěchané rozuzlení, dialog, který zní jako z papíru, emoce jen oznámená místo prožité, zbytečné vysvětlování. U milostné linky: zamilování bez podkladu, přitažlivost místo skutečného sbližování, hádka, kterou by vyřešila jedna přirozená věta, změna povahy bez důvodu, vynucené štěstí${pasti ? `, a také: ${pasti}` : ''}.
 
 PRAVIDLA
 - Hlas autorky, hovorová čeština a nespisovné tvary nejsou chyby.
@@ -187,13 +187,17 @@ PRAVIDLA
 Vrať jen JSON v tomhle tvaru:
 {"findings":[{"type":"postava|realita|vysvetleni|navaznost|remeslo","severity":"vazne|mene","quote":"","problem":"","fix":""}],
 "outline":{"summary":"3 až 5 vět, co se stalo","goal":"co pohledová postava chce","conflict":"co jí brání","change":"co je na konci jinak","hook":"proč číst dál","when":"kdy","where":"kde"},
-"timeline":[{"when":"den nebo čas","what":"událost"}],
+"timeline":[{"when":"den nebo čas","what":"událost","flashback":false}],
+"scenes":[{"pov":"","where":"","when":"","present":"kdo tam je","purpose":"k čemu scéna v příběhu je","mood":""}],
+"relations":[{"from":"jméno","to":"jméno","kind":"Přátelství|Rodina|Láska|Přitažlivost|Neopětované city|Rivalita|Nedůvěra|Nenávist|Manipulace|Závislost|Mocenská nerovnováha|Práce|Jiné","strength":3,"feels":"co cítí","shows":"co dává najevo, když se to liší","hides":"co tají nebo co si jen myslí"}],
+"world":[{"name":"","kind":"Místo|Organizace|Rodina|Předmět|Událost v minulosti|Pravidlo světa|Pojem|Jiné","text":"co o tom text říká"}],
+"curve":{"tension":0,"closeness":0,"trust":0,"attraction":0,"conflict":0,"sadness":0,"humor":0,"fear":0,"hope":0,"info":0},
 "explained":[{"term":"co se čtenář nově dozvěděl nebo mu bylo vysvětleno","how":"jak, pár slovy"}],
 "threads_opened":["nová otázka nebo slib čtenáři, který se musí později vyřešit"],
 "threads_closed":["id z otevřených nitek, které tahle kapitola vyřešila"],
 "states":[{"name":"jméno postavy","state":"na konci kapitoly: zranění, nálada, co nově ví, kde je"}],
 "new_characters":[{"name":"","role":"","looks":"","traits":"","speech":""}]}
-Do new_characters dej jen pojmenované postavy, které nemají kartu a nejspíš se vrátí. Do threads_opened nedávej nitky, které už v seznamu jsou.`,
+Do new_characters dej jen pojmenované postavy, které nemají kartu a nejspíš se vrátí. Do threads_opened nedávej nitky, které už v seznamu jsou. Scenes jsou v pořadí, jak je odděluje řádek ***. Do relations dej jen vztahy, které se v kapitole ukázaly nebo změnily, každý směr zvlášť. Do world jen to, co se nejspíš vrátí a ještě v seznamu není. Curve je tvůj odhad 0 až 10 za celou kapitolu.`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, ch)}\n${dejBlok(b, ch)}
 ${schvalne.length ? `<autorka_uz_rekla_ze_je_to_schvalne>\n${schvalne.map(x => '- ' + x).join('\n')}\n</autorka_uz_rekla_ze_je_to_schvalne>\n` : ''}<kapitola>
 ${hlavickaKapitoly(ch)}

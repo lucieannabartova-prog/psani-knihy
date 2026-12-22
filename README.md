@@ -1,8 +1,8 @@
-# Psaní knihy
+# Mezi řádky
 
 Aplikace, ve které napíšeš hrubý obsah kapitoly a AI ho rozepíše tvým hlasem. Hlídá postavy, realističnost, návaznost a to, jestli čtenář všemu rozumí. Osnovu si zapisuje sama.
 
-Celá aplikace je jeden soubor `index.html`. Text knihy v tomhle repozitáři není, zůstává v tvém prohlížeči.
+Celá aplikace je v souboru `index.html`; `sw.js`, `manifest.webmanifest` a ikony slouží jen k instalaci na plochu a psaní bez internetu. Text knihy v tomhle repozitáři není, zůstává v tvém prohlížeči.
 
 ## Zapnutí na GitHubu
 
@@ -14,6 +14,7 @@ Celá aplikace je jeden soubor `index.html`. Text knihy v tomhle repozitáři ne
 
 - `src/prompts.js` – co přesně se posílá AI, pravidla řemesla, techniky autorů
 - `src/core.js` – ukládání, záloha, volání AI, export
+- `src/rozsireni.js` – vztahy, svět, linky, křivky, studio, rada, Co kdyby, nápadník, vydání
 - `src/app.js`, `src/app.css` – obrazovky a vzhled
 
 Po úpravě spusť `python3 sestav.py`, složí to nový `index.html`.
