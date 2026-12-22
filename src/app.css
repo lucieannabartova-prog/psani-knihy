@@ -55,6 +55,10 @@ details .in{display:grid;gap:.9rem;padding:.3rem 0 .8rem}
 .upoz{background:var(--ruzova);padding:.8rem 1rem;border-radius:.3rem;display:grid;gap:.6rem}
 .karta-btn{all:unset;cursor:pointer;display:block;width:100%}.karta-btn:focus-visible{outline:3px solid var(--modra)}
 .karta-btn b{font:650 1.15rem var(--kniha)}
+.chat{display:grid;gap:.8rem;max-height:min(32rem,65vh);overflow:auto;overscroll-behavior:contain;padding:.2rem;grid-template-columns:minmax(0,1fr)}
+.zpr{display:grid;gap:.6rem;max-width:92%;justify-self:start;background:var(--papir);padding:.7rem .9rem;border-radius:.2rem .9rem .9rem .9rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.zpr.ja{justify-self:end;background:var(--stul2);border-radius:.9rem .2rem .9rem .9rem}
+.navrh{border-left:3px solid var(--modra);padding-left:.8rem;display:grid;gap:.4rem}
 .fotky{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.7rem}.fotky figure{margin:0;display:grid;gap:.4rem}.fotky img{width:100%;height:10rem;object-fit:cover;object-position:top;border:1.5px solid var(--linka)}
 nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--papir);border-top:1.5px solid var(--linka);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;min-width:0;border:0;background:none;padding:.5rem .1rem .55rem;display:grid;justify-items:center;gap:.15rem;font-size:.78rem;font-weight:550;color:var(--sedy);border-top:3px solid transparent}

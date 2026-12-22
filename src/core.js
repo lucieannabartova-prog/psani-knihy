@@ -2,7 +2,7 @@
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null });
-const novaPostava = (o = {}) => ({ id: uid(), name: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
+const novaPostava = (o = {}) => ({ id: uid(), name: '', chat: [], draft: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
 const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null });
 const novyStav = () => { const b = novaKniha(); return { v: 1, rev: 0, books: [b], current: b.id, voice: { samples: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
 

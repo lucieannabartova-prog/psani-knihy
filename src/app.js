@@ -264,6 +264,7 @@ ${m.klise.length ? `<p>Klišé: ${m.klise.map(e).join(', ')}.</p>` : ''}</div></
       const stavy = b.chapters.flatMap(ch => ch.states.filter(s => stejneJmeno(s.name, c.name)).map(s => [nazev(b, ch), s.state]));
       const h = { role: ['', 'Hlavní hrdinka, její bývalý, šéfová…'], traits: ['Vlastnosti i chyby. Podle tohohle hlídač pozná, že něco nesedí.', 'Netrpělivá, vtipkuje, když se bojí'], never: ['Nejsilnější vodítko pro hlídače.', 'Nikdy by nečetla cizí zprávy'], limits: ['Hlídač podle toho pozná nesmysly.', 'Neumí plavat, alergie na ořechy, neběhala od školy'], speech: ['', 'Krátké věty, sprostě jen v autě'], sample: ['Třeba zprávy z konverzace. AI z nich odkouká způsob, ne obsah.', ''], fear: ['', ''], arc: ['', ''] };
       return `<div class="sloup"><div><button class="b t" data-a="postavy-zpet">Zpátky na všechny postavy</button></div>
+${chatHtml(c)}
 <article class="list"><input class="nadpis" data-b="po.${c.id}.name" value="${e(c.name)}" placeholder="Jméno" aria-label="Jméno postavy">
 ${POLE_POSTAVY.map(([k, l]) => (['role', 'age', 'job'].includes(k) ? inp : area)(`po.${c.id}.${k}`, l, ...(h[k] || ['', '']))).join('')}</article>
 ${stavy.length ? `<section class="sek"><h2>Co se s ní děje</h2><p class="s">Zapisuje se samo z kapitol.</p><ul class="radky">${stavy.map(([k, s]) => `<li><b>${e(k)}</b><br>${e(s)}</li>`).join('')}</ul></section>` : ''}
@@ -328,6 +329,38 @@ ${inp('na.ghRepo', 'Repozitář', '', 'lucie/kniha-zaloha')}<label class="p">Tok
 <section class="sek"><h2>Knihy</h2><ul class="radky">${S.books.map(x => `<li class="lista mezi"><span class="roste"><b>${e(x.title || 'Bez názvu')}</b>${x === b ? ' <span class="s">otevřená</span>' : ''}</span>${x === b ? '' : `<button class="b" data-a="kniha" data-id="${x.id}">Otevřít</button>`}${S.books.length > 1 ? `<button class="b t zle" data-a="smaz-knihu" data-id="${x.id}">Smazat</button>` : ''}</li>`).join('')}</ul><div><button class="b" data-a="nova-kniha">Nová kniha</button></div></section></div>`;
   },
 };
+const popisPole = k => (k === 'name' ? 'Jméno' : (POLE_POSTAVY.find(x => x[0] === k) || [])[1]);
+function chatHtml(c) {
+  const kdo = c.name.trim() || 'nové postavě';
+  return `<section class="sek"><h2>Poradit se o postavě${c.name.trim() ? ': ' + e(kdo) : ''}</h2>
+${c.chat.length ? `<div class="chat" id="chat" tabindex="0" role="log" aria-label="Rozhovor o postavě">${c.chat.map((m, i) => `<div class="zpr ${m.kdo}"><p>${e(m.text)}</p>${m.navrh && m.navrh.length ? `<div class="navrh"><h3>${m.ulozeno ? 'Uloženo do karty' : 'Do karty'}</h3>${m.navrh.map(n => `<p><b>${e(popisPole(n.field))}:</b> ${e(n.value)}</p>${!m.ulozeno && c[n.field].trim() && c[n.field].trim() !== n.value ? `<p class="s">Teď tam je: ${e(c[n.field])}</p>` : ''}`).join('')}${m.ulozeno ? '' : `<div><button class="b hl" data-a="chat-uloz" data-n="${i}">Uložit do karty</button></div>`}</div>` : ''}</div>`).join('')}</div>` : `<p class="s">Vymýšlejte spolu, jak vypadá, co má za sebou nebo jak mluví. Na čem se shodnete, to se uloží do karty.</p><div class="lista">${['Jak by mohla ta postava vypadat?', 'Ptej se mě, ať na ni přijdeme spolu.', 'Co jí chybí, aby byla uvěřitelná?'].map(q => `<button class="b" data-ai data-a="chat-rychle" data-q="${q}">${q}</button>`).join('')}</div>`}
+<label class="p"><span>Tvoje zpráva</span><textarea data-b="po.${c.id}.draft" placeholder="Chci, aby byla vysoká, ale nesnášela to">${e(c.draft)}</textarea></label>
+<div class="lista"><button class="b hl" data-ai data-a="chat-posli">Poslat</button>${mik(`po.${c.id}.draft`)}${c.chat.length ? '<button class="b t zle" data-a="chat-smaz">Smazat rozhovor</button>' : ''}</div></section>`;
+}
+function ulozNavrh(c, m) {
+  const zpet = m.navrh.map(n => [n.field, c[n.field]]);
+  for (const n of m.navrh) c[n.field] = n.value;
+  m.ulozeno = true; zmena(); kresli();
+  hlas(`Uloženo do karty: ${m.navrh.map(n => popisPole(n.field)).join(', ')}.`, 10000, ['Vrátit', () => { for (const [k, v] of zpet) c[k] = v; m.ulozeno = false; zmena(); kresli(); }]);
+}
+async function posliChat(text) {
+  const b = kniha(), c = b.characters.find(x => x.id === postavaId);
+  text = (text || c.draft).trim();
+  if (!text) return hlas('Nejdřív napiš, na co se chceš zeptat.');
+  if (prace) return hlas('AI ještě pracuje na předchozí věci.');
+  const moje = { kdo: 'ja', text };
+  c.chat.push(moje); c.draft = ''; zmena(); kresli();
+  const r = await ai(PROMPTY.postavaChat(b, c), { popis: 'Přemýšlím o postavě', json: true, psat: true });
+  if (!r || !txt(r.reply).trim()) { // zpráva se nesmí ztratit
+    c.chat = c.chat.filter(x => x !== moje); c.draft = c.draft || text; zmena(); kresli();
+    if (r) hlas('Odpověď byla prázdná. Zkus to znovu.');
+    return;
+  }
+  const navrh = seznam(r.proposal).map(n => ({ field: txt(n && n.field), value: txt(n && n.value).trim() })).filter(n => popisPole(n.field) && n.value && n.value !== c[n.field].trim());
+  const m = { kdo: 'ai', text: txt(r.reply).trim(), navrh, ulozeno: false };
+  c.chat.push(m);
+  if (navrh.length && r.agreed === true) ulozNavrh(c, m); else { zmena(); kresli(); }
+}
 function konverzaceHtml() {
   const b = kniha(), zpet = '<div><button class="b t" data-a="talk-zpet">Zpátky na postavy</button></div>';
   const t = b.talks.find(x => x.id === talkId);
@@ -366,6 +399,7 @@ function kresli() {
   if (delka && document.getElementById('delka')) document.getElementById('delka').value = delka;
   V.dataset.t = T;
   V.querySelectorAll('textarea').forEach(vyska);
+  const ro = document.getElementById('chat'); if (ro) ro.scrollTop = ro.scrollHeight;
   kresliNav(); zamkni(); scrollTo(0, y);
 }
 function jdi(t) { T = t; if (t !== 'postavy') postavaId = null; talkId = null; kresli(); scrollTo(0, 0); }
@@ -406,6 +440,10 @@ const AKCE = {
   async 'posudek-knihy'() { const b = kniha(); if (!b.chapters.some(c => c.text.trim())) return hlas('Zatím není co číst.'); const r = await ai(PROMPTY.posudek(b, S.voice, null), { popis: 'Čtu celou knihu', json: true }); if (r) { b.review = r; zmena(); kresli(); } },
   async kostra() { const b = kniha(); if (!b.premise.trim()) return hlas('Nejdřív napiš, o čem to je.'); const r = await ai(PROMPTY.kostra(b), { popis: 'Stavím kostru příběhu', json: true }); if (!r) return; for (const k of ['want', 'obstacle', 'stakes', 'theme', 'beat1', 'beat2', 'beat3', 'beat4']) if (!b[k].trim()) b[k] = txt(r[k]); zmena(); kresli(); },
   'nova-postava': () => { const c = novaPostava(); kniha().characters.push(c); T = 'postavy'; talkId = null; postavaId = c.id; zmena(); kresli(); scrollTo(0, 0); V.querySelector('.nadpis').focus(); },
+  'chat-posli': () => posliChat(),
+  'chat-rychle': d => posliChat(d.q),
+  'chat-uloz': d => { const c = kniha().characters.find(x => x.id === postavaId); ulozNavrh(c, c.chat[+d.n]); },
+  async 'chat-smaz'() { const c = kniha().characters.find(x => x.id === postavaId); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if (!await potvrd('Smazat rozhovor?', 'Co je uložené v kartě, v ní zůstane.', 'Smazat')) return; c.chat = []; zmena(); kresli(); },
   'nova-konverzace': () => { T = 'postavy'; postavaId = null; talkId = 'nova'; kresli(); scrollTo(0, 0); },
   konverzace: d => { talkId = d.id; kresli(); scrollTo(0, 0); },
   'talk-zpet': () => { talkId = null; fotky = []; kresli(); },
@@ -433,7 +471,7 @@ const AKCE = {
   'talk-kapitola': () => { const t = kniha().talks.find(x => x.id === talkId); if (!t.story.trim()) return hlas('Nejdřív napiš, o co mezi nimi jde.'); novaKap({ title: t.title, brief: t.story }); },
   async 'smaz-talk'() { const b = kniha(); if (!await potvrd('Smazat konverzaci?', 'Smaže se přepis. Postavy a ukázky hlasu, které z něj vznikly, zůstanou.', 'Smazat')) return; b.talks = b.talks.filter(x => x.id !== talkId); talkId = null; zmena(); kresli(); },
   postava: d => { talkId = null; postavaId = d.id; kresli(); scrollTo(0, 0); },
-  'postavy-zpet': () => { const b = kniha(); b.characters = b.characters.filter(c => c.name.trim() || POLE_POSTAVY.some(([k]) => c[k].trim())); postavaId = null; zmena(); kresli(); },
+  'postavy-zpet': () => { const b = kniha(); b.characters = b.characters.filter(c => c.name.trim() || c.chat.length || c.draft.trim() || POLE_POSTAVY.some(([k]) => c[k].trim())); postavaId = null; zmena(); kresli(); },
   async 'smaz-postavu'() { const b = kniha(), c = b.characters.find(x => x.id === postavaId); if (!await potvrd(`Smazat kartu „${c.name || 'Beze jména'}“?`, 'Z textu kapitol postava nezmizí, jen se přestane hlídat.', 'Smazat')) return; b.characters = b.characters.filter(x => x !== c); postavaId = null; zmena(); kresli(); },
   prijmi: d => { const b = kniha(), { id, ...c } = b.suggested.find(x => x.id === d.id); b.suggested = b.suggested.filter(x => x.id !== id); const n = novaPostava(c); b.characters.push(n); postavaId = n.id; zmena(); kresli(); scrollTo(0, 0); },
   odmitni: d => { const b = kniha(); b.suggested = b.suggested.filter(x => x.id !== d.id); zmena(); kresli(); },

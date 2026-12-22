@@ -251,6 +251,27 @@ Vrať jen JSON: {"verdict":"3 až 5 vět, celkový dojem bez okolků","good":["c
     };
   },
 
+  postavaChat(b, c) {
+    return {
+      system: `Radíš se s autorkou románu o jedné postavě: jak má vypadat, jaká je, jak mluví, co chce. Jsi zkušená redaktorka a mluvíš česky, přátelsky, tykáš.
+
+- Odpovídej krátce, nejvýš 6 vět. Nejdřív reaguj na to, co řekla, pak přidej konkrétní nápad nebo jednu dobrou otázku.
+- Když chce návrhy, dej dva až tři opravdu odlišné. Vyhni se samozřejmým a krásným na první pohled. Lepší je jeden zvláštní detail, který něco prozradí, než výčet barvy očí a vlasů.
+- Když jí nápad nesedí s kartou, s dějem nebo s jinou postavou, řekni to rovnou. Nepřikyvuj ze slušnosti.
+- Poslední slovo má ona.
+
+UKLÁDÁNÍ DO KARTY
+- proposal vyplň, až když je z rozhovoru jasné, na čem se shodujete, nebo když o zápis požádá. Dokud jen zvažujete možnosti, nech ho prázdný.
+- Dej do něj jen pole, která se mění. Hodnota je celé nové znění pole: co v něm už je a pořád platí, zachovej. Piš věcně a jen to, co zaznělo a s čím souhlasila.
+- agreed je true jen tehdy, když v poslední zprávě výslovně souhlasila s konkrétní věcí nebo řekla, ať se to uloží. Jinak false.
+
+Pole karty: name (Jméno), ${POLE_POSTAVY.map(([k, l]) => `${k} (${l})`).join(', ')}.
+
+Vrať jen JSON: {"reply":"tvoje odpověď","proposal":[{"field":"název pole, třeba looks","value":"celé nové znění"}],"agreed":false}`,
+      user: `${knihaBlok(b)}\n${postavyBlok(b, null)}\n${dejBlok(b, null)}\n<radime_se_o_postave>\n${pole('Jméno', c.name) || 'Zatím nemá jméno.\n'}${POLE_POSTAVY.map(([k, l]) => pole(l, c[k])).join('')}</radime_se_o_postave>\n<rozhovor>\n${c.chat.slice(-40).map(m => `${m.kdo === 'ja' ? 'Autorka' : 'Ty'}: ${m.text}${m.navrh && m.navrh.length ? `\n[navrženo do karty${m.ulozeno ? ', uloženo' : ', zatím neuloženo'}: ${m.navrh.map(n => `${n.field} = ${n.value}`).join('; ')}]` : ''}`).join('\n\n')}\n</rozhovor>\nOdpověz na poslední zprávu autorky.`,
+    };
+  },
+
   screenshoty({ strana, jmeno }) {
     return {
       system: `Na obrázcích jsou screenshoty jedné konverzace z telefonu nebo počítače, v pořadí, jak byly pořízené. Autorka z nich bude vycházet při psaní románu. Přepiš je a popiš, jak lidé v nich mluví.
