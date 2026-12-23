@@ -337,7 +337,7 @@ ${b.whatifs.map(w => `<details class="sek"${w.stav === 'nova' ? ' open' : ''}><s
 
   vydani() {
     const b = kniha();
-    return `<div class="sloup"><h1>Vydání</h1><section class="sek"><h2>Stáhnout rukopis</h2><div class="lista"><button class="b" data-a="docx">Word</button><button class="b" data-a="epub">EPUB do čtečky</button><button class="b" data-a="pdf">PDF</button><button class="b" data-a="md">Markdown</button><button class="b" data-a="txt">Prostý text</button></div><p class="s">PDF se uloží přes tisk. Celý projekt i s postavami a poznámkami stáhneš v Nastavení jako zálohu.</p></section>
+    return `<div class="sloup"><h1>Vydání</h1><section class="sek"><h2>Stáhnout rukopis</h2><div class="lista"><button class="b" data-a="docx">Word</button><button class="b" data-a="epub">EPUB do čtečky</button>${UCET ? '' : '<button class="b" data-a="pdf">PDF</button>'}<button class="b" data-a="md">Markdown</button><button class="b" data-a="txt">Prostý text</button></div><p class="s">${UCET ? 'PDF uděláš z Wordu.' : 'PDF se uloží přes tisk.'} Celý projekt i s postavami a poznámkami stáhneš v Nastavení jako zálohu.</p></section>
 <section class="sek"><h2>Nahrát rozepsaný rukopis</h2><p class="s">Word, Markdown nebo prostý text. Založí se z něj nová kniha, kapitoly se poznají podle nadpisů.</p><div><button class="b" data-a="import">Vybrat soubor</button><input type="file" id="rukopis" accept=".docx,.txt,.md" hidden></div></section>
 <section class="sek"><h2>Texty k vydání</h2>${Object.entries(VYDANI).map(([k, v]) => `<details${b.pub[k] ? '' : ''}><summary>${v[0]}</summary><div class="in">${b.pub[k] ? area(`pu.${k}`, v[0]) : ''}<div><button class="b" data-ai data-a="vydani" data-q="${k}">${b.pub[k] ? 'Napsat znovu' : 'Navrhnout'}</button></div></div></details>`).join('')}</section></div>`;
   },
@@ -532,4 +532,4 @@ document.addEventListener('dragover', ev => { if (tahnu && ev.target.closest('na
 document.addEventListener('dragend', () => { tahnu = null; });
 document.addEventListener('drop', ev => { const n = tahnu && ev.target.closest('nav .kap [data-id]'); if (!n) return; ev.preventDefault(); const b = kniha(), c = b.chapters.find(x => x.id === tahnu), i = b.chapters.findIndex(x => x.id === n.dataset.id); tahnu = null; if (b.chapters[i] === c) return; b.chapters = b.chapters.filter(x => x !== c); b.chapters.splice(i, 0, c); zmena(); kresli(); });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!UCET && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

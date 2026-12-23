@@ -571,8 +571,9 @@ const Nast = {
       const u = JSON.parse(localStorage.getItem('psani-knihy-nastaveni') || '{}');
       if (!u.pamatovat && TAJNE.some(k => u[k])) u.pamatovat = 'trvale'; // kdo už klíč uložený měl, nesmí o něj přijít
       Object.assign(Nast.data, u);
+      if (UCET && u.provider !== 'rucne') Nast.data.provider = 'ucet';
       if (Nast.data.pamatovat === 'relace') Object.assign(Nast.data, JSON.parse(sessionStorage.getItem('psani-knihy-klice') || '{}'));
-    } catch { /* bez úložiště jen do zavření */ }
+    } catch { if (UCET) Nast.data.provider = 'ucet'; /* bez úložiště jen do zavření */ }
   },
   save() {
     try {
@@ -661,7 +662,7 @@ async function volej(url, opt) {
     throw new Error('Nejde se spojit s AI. Zkontroluj připojení k internetu a zkus to znovu.');
   }
 }
-async function claude({ system, user, images = [] }, model, signal, onText) {
+async function claudeApi({ system, user, images = [] }, model, signal, onText) {
   const srv = Nast.data.provider === 'server';
   const r = await volej(srv ? Nast.data.serverUrl.replace(/\/+$/, '') + '/v1/messages' : 'https://api.anthropic.com/v1/messages', {
     method: 'POST', signal,
@@ -783,6 +784,7 @@ function mistniKontrola(t) {
 
 // ---------- export ----------
 function stahni(jmeno, blob) {
+  if (UCET) return uStahni(jmeno, blob);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = jmeno;
   document.body.append(a); a.click(); a.remove();
@@ -819,6 +821,103 @@ function docx(b) {
     ['word/styles.xml', `${H}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:lang w:val="cs-CZ"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:line="360" w:lineRule="auto"/><w:ind w:firstLine="425"/></w:pPr></w:style>${st('Title', 'Title', '<w:spacing w:after="600"/><w:ind w:firstLine="0"/><w:jc w:val="center"/>', '<w:b/><w:sz w:val="44"/>')}${st('Heading1', 'heading 1', '<w:keepNext/><w:pageBreakBefore/><w:spacing w:after="360"/><w:ind w:firstLine="0"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="32"/>')}${st('Predel', 'Predel', '<w:spacing w:before="240" w:after="240"/><w:ind w:firstLine="0"/><w:jc w:val="center"/>', '')}</w:styles>`],
     ['word/document.xml', `${H}<w:document ${W}><w:body>${telo}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`],
   ]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+
+// Když appka běží uvnitř Claude: AI přes účet autorky, bez klíče, a kniha uložená v jejím účtu.
+// Na GitHub Pages tohle nic nedělá, UCET je false.
+
+const UCET = typeof (window.claude || {}).use === 'function';
+const MISTO = UCET ? { na: 've tvém účtu', z: 'z účtu', kdo: 'Účet' } : { na: 'na GitHubu', z: 'z GitHubu', kdo: 'GitHub' };
+let uDb = null, uKdo = '', uAi = null, uSoubory = null;
+
+const doLimitu = (p, ms) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error('Účet Claude teď neodpovídá. Zkontroluj připojení.')), ms))]);
+const uPripoj = !UCET ? Promise.resolve() : (async () => {
+  const c = window.claude, uz = n => c.use(n).catch(() => null);
+  uz('sample').then(x => { uAi = x; }); uz('downloads').then(x => { uSoubory = x; });
+  const [db, user] = await Promise.all([uz('db'), uz('user')]);
+  const id = user && await user.id().catch(() => null);
+  if (db && id) { uKdo = id; uDb = db; }
+})();
+
+const uB64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+const uZ64 = t => Uint8Array.from(atob(t), z => z.charCodeAt(0));
+const uProud = async (b, p) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(p)).arrayBuffer());
+const uSbal = async t => { const b = new TextEncoder().encode(t); return 'CompressionStream' in window ? [uB64(await uProud(b, new CompressionStream('gzip'))), true] : [uB64(b), false]; };
+const uRozbal = async (t, gz) => new TextDecoder().decode(gz ? await uProud(uZ64(t), new DecompressionStream('gzip')) : uZ64(t));
+
+if (UCET) Object.assign(Zaloha, {
+  // Každé uložení jsou nové díly a teprve pak ukazatel na ně. Přerušené uložení tak nic nepoškodí. Předchozí znění zůstává.
+  zapnuta: () => !!uDb,
+  dok: id => uDb.collection('data/users/' + uKdo).doc(id),
+  async cti(id) {
+    const s = await doLimitu(Zaloha.dok(id).get(), 30000);
+    if (s.metadata && s.metadata.fromCache) throw new Error('Účet Claude teď neodpovídá. Zkontroluj připojení.');
+    return s.exists ? s.data() : null;
+  },
+  vzdalene: async () => ((await Zaloha.cti('hlavni')) || {}).gen || '',
+  async stahni() {
+    const h = await Zaloha.cti('hlavni'); if (!h) return null;
+    let t = '';
+    for (let i = 0; i < h.dilu; i++) { const d = await Zaloha.cti(`dil-${h.gen}-${i}`); if (!d) throw new Error('Uložená kniha není celá. Zkus to za chvíli znovu.'); t += d.t; }
+    return { sha: h.gen, stav: doplnStav(JSON.parse(await uRozbal(t, h.gz))) };
+  },
+  async uklid(g) { if (g) for (let i = 0; i < g.dilu; i++) await Zaloha.dok(`dil-${g.gen}-${i}`).delete().catch(() => {}); },
+  async nahraj(stav, prepsat) {
+    const z = await Zaloha.dok('zamek').acquire({ holder: OKNO, ttlMs: 60000 });
+    if (!z.acquired) throw new Error('Zrovna ukládá jiné tvoje zařízení. Za chvíli to zkusím znovu.');
+    const h = await Zaloha.cti('hlavni');
+    if (h && h.gen !== Nast.data.ghSha && !prepsat) return 'konflikt';
+    const rev = stav.rev, zaklad = kopie(bezVerzi(stav)), [t, gz] = await uSbal(JSON.stringify(stav)), gen = Date.now().toString(36) + uid(), KUS = 200000;
+    const nove = { gen, gz, dilu: Math.ceil(t.length / KUS) };
+    try {
+      for (let i = 0; i < nove.dilu; i++) await Zaloha.dok(`dil-${gen}-${i}`).set({ t: t.slice(i * KUS, (i + 1) * KUS) });
+      await Zaloha.dok('hlavni').set({ ...nove, at: Date.now(), pred: h ? { gen: h.gen, dilu: h.dilu } : null });
+    } catch (x) {
+      if (x && x.code === 'quota_exceeded') throw new Error('Místo v účtu je plné. Smaž staré verze a stáhni si zálohu.');
+      if (x && x.code) throw new Error('Uložit do účtu se teď nepovedlo. Zkusím to znovu.');
+      throw x;
+    }
+    if (h) Zaloha.uklid(h.pred);
+    Nast.data.ghSha = gen; Nast.data.ghRev = rev; Nast.save();
+    if (!bezUloziste) await DB.set('zaklad', zaklad);
+    return 'ok';
+  },
+});
+
+const uChyby = {
+  not_granted: 'Appka nemá svolení ptát se Claude. Zavři ji, znovu otevři a při dotazu to povol.',
+  sampling_disabled: 'Claude se v tomhle účtu z appky použít nedá. V Nastavení přepni na schránku.',
+  session_expired: 'Přihlášení ke Claude vypršelo. Přihlas se znovu.',
+  prompt_too_large: 'Tohle je na jedno poslání moc dlouhé. U celé knihy posuď zvlášť kapitoly, nebo v Nastavení přepni na schránku.',
+  images_unavailable: 'Obrázky tady poslat nejde. V Nastavení přepni na schránku.',
+  image_rejected: 'Některý obrázek se nepodařilo přečíst. Zkus ho uložit jako JPG nebo PNG.',
+  empty_completion: 'Claude nic nenapsal. Zkus zadání zkrátit nebo upravit.',
+};
+async function claudeUcet({ system, user, images = [] }, psat, signal, onText) {
+  if (!uAi) uAi = await window.claude.use('sample').catch(() => null);
+  if (!uAi) throw new Error('Claude tu teď není dostupný. Otevři appku přímo v Claude, přihlášená ke svému účtu.');
+  const vstup = `${system}\n\n=====\n\n${user}`;
+  if (new Blob([vstup]).size > 262144) throw new Error(uChyby.prompt_too_large);
+  const o = { signal, cache: false, modelTier: psat ? 'complex' : 'default' };
+  if (onText) o.onText = x => onText(x.text);
+  if (images.length) {
+    const l = ((await uAi.limits().catch(() => null)) || {}).images;
+    if (!l) throw new Error(uChyby.images_unavailable);
+    if (images.length > l.maxCount) throw new Error(`Najednou jde poslat nejvýš ${l.maxCount} obrázků. Zbytek nahraj zvlášť.`);
+    o.images = images.map(d => new Blob([uZ64(d)], { type: 'image/jpeg' }));
+  }
+  try { const r = await uAi(vstup, o); return { out: r.text, konec: r.truncated ? 'useknuto' : '' }; } catch (x) {
+    if (x && x.code === 'cancelled') throw new DOMException('', 'AbortError');
+    if (x && x.code === 'refused') return { out: '', konec: 'odmitnuto' };
+    if (x && x.code === 'rate_limited') throw new Error(x.reason === 'usage_limit' ? 'Vyčerpala jsi limit svého Claude. Pokračuj, až se obnoví.' : 'Moc požadavků za sebou. Počkej minutu a zkus to znovu.');
+    throw new Error((x && uChyby[x.code]) || 'Spojení s Claude spadlo. Zkus to znovu.');
+  }
+}
+async function uStahni(filename, data) {
+  if (!uSoubory) return hlas('Stahování tu teď nejde. Otevři appku v prohlížeči na claude.ai.', 8000);
+  try { await uSoubory.save({ filename, data }); } catch (x) {
+    if (x && x.code !== 'declined') hlas(x && x.code === 'host_unavailable' ? 'Tahle aplikace Claude neumí ukládat soubory. Otevři to v prohlížeči.' : 'Soubor se nepodařilo stáhnout. Zkus to znovu.', 8000);
+  }
 }
 
 // Ochrana rukopisu: ukládání, verze, snímky, koš, spojení dvou zařízení, stav uložení, přístupové údaje.
@@ -885,11 +984,12 @@ function denik() { // synchronní pojistka: při zavření už databáze nemusí
   }
 }
 
+let zmenaOd = 0; // od kdy čeká něco na zálohu
 function zmena() {
   S.rev++; ulozeno = false; clearTimeout(uklada); uklada = setTimeout(uloz, 500);
   const b = kniha(), d = new Date().toISOString().slice(0, 10);
   clearTimeout(logCas); logCas = setTimeout(() => { b.log[d] = b.chapters.reduce((s, c) => s + slova(c.text).length, 0); }, 400);
-  if (Zaloha.zapnuta() && zalohaStav !== 'konflikt') { clearTimeout(zalohaCas); zalohaCas = setTimeout(() => zalohuj(), 60000); }
+  if (Zaloha.zapnuta() && zalohaStav !== 'konflikt') { clearTimeout(zalohaCas); if (!zmenaOd) zmenaOd = Date.now(); zalohaCas = setTimeout(() => zalohuj(), UCET ? (Date.now() - zmenaOd > 60000 ? 500 : 8000) : 60000); }
   kresliUlozeni();
 }
 async function uloz() {
@@ -911,12 +1011,13 @@ async function uloz() {
 // ---------- trvalý stav ukládání ----------
 let zalohaV = 0;
 function stavUlozeni() {
-  if (bezUloziste) return ['zle', 'Náhled, nic se neukládá'];
+  if (bezUloziste && !(UCET && Zaloha.zapnuta())) return ['zle', 'Náhled, nic se neukládá'];
   if (neaktivni) return ['zle', 'Píše se v jiném okně'];
   if (chybaUlozeni) return ['zle', 'Chyba ukládání'];
-  if (!ulozeno) return ['', 'Ukládám'];
-  if (zalohaStav === 'konflikt') return ['zle', 'Uloženo v zařízení, na GitHubu je jiná verze'];
+  if (!ulozeno && !bezUloziste) return ['', 'Ukládám'];
+  if (zalohaStav === 'konflikt') return ['zle', `Uloženo v zařízení, ${MISTO.na} je jiná verze`];
   if (Zaloha.zapnuta()) {
+    if (UCET) return S.rev === Nast.data.ghRev ? ['ok', 'Uloženo ve tvém účtu'] : zalohuje ? ['', 'Ukládám do účtu'] : zalohaStav && zalohaStav !== 'ok' ? ['zle', 'Uloženo v zařízení, do účtu zatím ne'] : ['', 'Uloženo v zařízení, za chvíli i v účtu'];
     if (zalohuje) return ['', 'Uloženo v zařízení, zálohuju'];
     if (S.rev === Nast.data.ghRev) return ['ok', `Zálohováno${zalohaV ? ' ' + new Date(zalohaV).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) : ''}`];
     if (!navigator.onLine) return ['', 'Uloženo v zařízení, čeká na internet'];
@@ -1063,38 +1164,38 @@ async function resKonflikt() {
   const zaklad = await DB.get('zaklad').catch(() => null), konf = [];
   const nove = spoj(zaklad || undefined, kopie(S), r.stav, [], konf, null, '');
   const uk = x => typeof x === 'string' ? x : JSON.stringify(x, null, 1);
-  const v = await okno({ nadpis: 'Psala jsi na dvou zařízeních', telo: `<p>${konf.length ? `Nezávislé úpravy se spojí samy. ${konf.length === 1 ? 'Na jednom místě se verze liší' : `Na ${konf.length} místech se verze liší`} a musíš vybrat.` : 'Úpravy se nikde nekříží, takže se dají spojit bez ztráty.'} Oba stavy se předtím uloží do snímků v Nastavení.</p>${konf.map((k, i) => `<div class="zmena"><h3>${e(k.kde)}</h3><details><summary>Rozdíl</summary><div class="rozdil in">${rozdil(uk(k.b), uk(k.a))}</div><p class="s"><del>Přeškrtnuté</del> je na GitHubu, <ins>podtržené</ins> tady.</p></details><label class="zas"><input type="radio" name="kf${i}" value="a" checked><span>Nechat z tohohle zařízení</span></label><label class="zas"><input type="radio" name="kf${i}" value="b" id="kb${i}"><span>Vzít z GitHubu</span></label></div>`).join('')}`, akce: [['spojit', 'Spojit', 'hl'], ['vzdalena', 'Vzít jen verzi z GitHubu'], ['mistni', 'Nechat jen tuhle'], ['', 'Rozhodnout později', 't']] });
+  const v = await okno({ nadpis: 'Psala jsi na dvou zařízeních', telo: `<p>${konf.length ? `Nezávislé úpravy se spojí samy. ${konf.length === 1 ? 'Na jednom místě se verze liší' : `Na ${konf.length} místech se verze liší`} a musíš vybrat.` : 'Úpravy se nikde nekříží, takže se dají spojit bez ztráty.'} Oba stavy se předtím uloží do snímků v Nastavení.</p>${konf.map((k, i) => `<div class="zmena"><h3>${e(k.kde)}</h3><details><summary>Rozdíl</summary><div class="rozdil in">${rozdil(uk(k.b), uk(k.a))}</div><p class="s"><del>Přeškrtnuté</del> je ${MISTO.na}, <ins>podtržené</ins> tady.</p></details><label class="zas"><input type="radio" name="kf${i}" value="a" checked><span>Nechat z tohohle zařízení</span></label><label class="zas"><input type="radio" name="kf${i}" value="b" id="kb${i}"><span>Vzít ${MISTO.z}</span></label></div>`).join('')}`, akce: [['spojit', 'Spojit', 'hl'], ['vzdalena', `Vzít jen verzi ${MISTO.z}`], ['mistni', 'Nechat jen tuhle'], ['', 'Rozhodnout později', 't']] });
   if (!v) return kresliUlozeni();
-  await snimek('GitHub před spojením', true, r.stav);
+  await snimek(`${MISTO.kdo} před spojením`, true, r.stav);
   if (v === 'spojit') konf.forEach((k, i) => { const b = document.getElementById('kb' + i).checked; if (b) k.set(k.b); });
   const cil = v === 'spojit' ? nove : v === 'vzdalena' ? r.stav : S;
   await nahradStav(cil, 'toto zařízení před spojením');
-  Nast.data.ghSha = r.sha; Nast.save(); zalohaStav = 'ok';
-  await DB.set('zaklad', bezVerzi(r.stav)); // společný základ je to, co je teď na GitHubu
+  Nast.data.ghSha = r.sha; Nast.data.ghRev = 0; Nast.save(); zalohaStav = 'ok';
+  if (!bezUloziste) await DB.set('zaklad', bezVerzi(r.stav)); // společný základ je to, co je teď na GitHubu
   await zalohuj(false, true);
 }
 async function zalohuj(prepsat, rucne) {
   clearTimeout(zalohaCas);
   if (!Zaloha.zapnuta() || neaktivni) return;
   if (prace || zalohuje) { if (rucne) hlas('Zkus to, až AI nebo předchozí záloha doběhne.'); else zalohaCas = setTimeout(() => zalohuj(), 20000); return; }
-  zalohuje = true; kresliUlozeni();
+  zalohuje = true; zmenaOd = 0; kresliUlozeni();
   try {
     await uloz(); // na GitHubu nesmí být nic, co ještě není tady
-    const v = await Zaloha.nahraj(S, prepsat);
+    const v = S.rev < Nast.data.ghRev && !prepsat ? 'konflikt' : await Zaloha.nahraj(S, prepsat);
     zalohaStav = v; if (v === 'ok') zalohaV = Date.now();
     zalohuje = false;
-    if (v === 'konflikt') resKonflikt(); else if (rucne) hlas('Záloha je na GitHubu.');
+    if (v === 'konflikt') resKonflikt(); else if (rucne) hlas(`Záloha je ${MISTO.na}.`);
   } catch (x) {
-    zalohaStav = x.message; if (rucne || navigator.onLine) hlas('Záloha se nepovedla. ' + x.message, 9000);
-    zalohaCas = setTimeout(() => zalohuj(), 300000);
+    zalohaStav = x.message; if (rucne || (navigator.onLine && !UCET)) hlas('Záloha se nepovedla. ' + x.message, 9000);
+    zalohaCas = setTimeout(() => zalohuj(), UCET ? 30000 : 300000);
   }
   zalohuje = false; kresliUlozeni(); if (T === 'nastaveni' && !DLG.open) kresli();
 }
 async function obnovZGitHubu() {
   try {
-    const r = await Zaloha.stahni(); if (!r) return hlas('Na GitHubu zatím žádná záloha není.');
-    await nahradStav(r.stav, 'před načtením z GitHubu');
-    Nast.data.ghSha = r.sha; Nast.data.ghRev = S.rev; Nast.save(); zalohaStav = 'ok'; await DB.set('zaklad', bezVerzi(r.stav)); kresliUlozeni(); hlas('Kniha je načtená z GitHubu.');
+    const r = await Zaloha.stahni(); if (!r) return hlas(`Zatím ${MISTO.na} žádná kniha není.`);
+    await nahradStav(r.stav, `před načtením ${MISTO.z}`);
+    Nast.data.ghSha = r.sha; Nast.data.ghRev = S.rev; Nast.save(); zalohaStav = 'ok'; if (!bezUloziste) await DB.set('zaklad', bezVerzi(r.stav)); kresliUlozeni(); hlas(`Kniha je načtená ${MISTO.z}.`);
   } catch (x) { hlas(x.message, 9000); }
 }
 
@@ -1421,12 +1522,12 @@ function okno({ nadpis, telo, akce, bezEsc }) {
 const potvrd = async (nadpis, text, ano) => (await okno({ nadpis, telo: `<p>${e(text)}</p>`, akce: [['ano', ano, 'zle'], ['', 'Nechat být', 't']] })) === 'ano';
 
 // ---------- AI ----------
-const sKlicem = () => (Nast.data.provider === 'server' && Nast.data.serverUrl && Nast.data.serverHeslo) || (Nast.data.provider === 'claude' && Nast.data.claudeKey) || (Nast.data.provider === 'gemini' && Nast.data.geminiKey);
+const sKlicem = () => Nast.data.provider === 'ucet' || (Nast.data.provider === 'server' && Nast.data.serverUrl && Nast.data.serverHeslo) || (Nast.data.provider === 'claude' && Nast.data.claudeKey) || (Nast.data.provider === 'gemini' && Nast.data.geminiKey);
 async function rucne(p, popis) {
   const cele = `${p.system}\n\n=====\n\n${p.user}`;
   const cekam = okno({
     nadpis: popis,
-    telo: `<p>Nemáš nastavený klíč, takže to jde přes schránku. Zkopíruj zadání, vlož ho do nového chatu s Claude${p.images ? ', <b>přilož k němu ty samé screenshoty</b>' : ''} a jeho celou odpověď vlož sem.</p>
+    telo: `<p>${UCET ? 'Máš zapnutou schránku.' : 'Nemáš nastavený klíč, takže to jde přes schránku.'} Zkopíruj zadání, vlož ho do nového chatu s Claude${p.images ? ', <b>přilož k němu ty samé screenshoty</b>' : ''} a jeho celou odpověď vlož sem.</p>
 <button type="button" class="b hl" id="kop">Zkopírovat zadání (${cislo(cele.length / 1000)} tisíc znaků)</button><textarea id="zad" readonly aria-label="Zadání pro AI" style="height:5rem"></textarea><label class="p">Odpověď<textarea id="odp"></textarea></label>`,
     akce: [['ok', 'Použít odpověď', 'hl'], ['', 'Zrušit', 't']],
   });
@@ -1443,14 +1544,15 @@ async function ai(p, { popis, json, psat, onText, navrh }) {
   if (neaktivni) return null;
   if (prace) { hlas('AI ještě pracuje na předchozí věci.'); return null; }
   if (Nast.data.provider !== 'rucne' && !sKlicem()) { hlas('Chybí klíč k AI. Vlož ho v Nastavení.', 7000, ['Otevřít', () => jdi('nastaveni')]); return null; }
-  if (Nast.data.provider !== 'gemini' && Nast.data.provider !== 'rucne' && +Nast.data.limit > 0 && Nast.data.month === new Date().toISOString().slice(0, 7) && Nast.data.spent >= +Nast.data.limit) { hlas(`Tenhle měsíc jsi dosáhla svého limitu ${Nast.data.limit} dolarů. Změníš ho v Nastavení.`, 9000, ['Otevřít', () => jdi('nastaveni')]); return null; }
+  if (!['gemini', 'rucne', 'ucet'].includes(Nast.data.provider) && +Nast.data.limit > 0 && Nast.data.month === new Date().toISOString().slice(0, 7) && Nast.data.spent >= +Nast.data.limit) { hlas(`Tenhle měsíc jsi dosáhla svého limitu ${Nast.data.limit} dolarů. Změníš ho v Nastavení.`, 9000, ['Otevřít', () => jdi('nastaveni')]); return null; }
   const ctl = new AbortController();
   prace = { popis, ctl, navrh }; if (navrh) kresli(); kresliStav(); zamkni();
   try {
     for (let pokus = 0; ; pokus++) {
       let o;
       if (!sKlicem()) { const t = await rucne(p, popis); if (t == null) return null; o = { out: t, konec: '' }; }
-      else o = Nast.data.provider !== 'gemini' ? await claude(p, psat ? Nast.data.writeModel : Nast.data.checkModel, ctl.signal, onText) : await gemini(p, ctl.signal, onText);
+      else if (Nast.data.provider === 'ucet') o = await claudeUcet(p, psat, ctl.signal, onText);
+      else o = Nast.data.provider !== 'gemini' ? await claudeApi(p, psat ? Nast.data.writeModel : Nast.data.checkModel, ctl.signal, onText) : await gemini(p, ctl.signal, onText);
       if (o.konec === 'odmitnuto') { hlas('AI tenhle text odmítla napsat nebo posoudit. Zkus zadání zmírnit nebo přeformulovat.', 9000); return null; }
       if (!json) { if (o.konec === 'useknuto') { useknuto = true; hlas('Text byl moc dlouhý a skončil v půlce. Přijmi, co se ti hodí, a pokračuj tlačítkem Připsat na konec.', 9000); } return o.out.trim() || null; }
       try { return ctiJson(o.out); } catch {
@@ -1533,7 +1635,7 @@ async function prepisVyber() {
 }
 
 // ---------- diktování ----------
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SR = UCET ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null;
 function diktuj(btn, cesta) {
   if (rec) { const r = rec; rec = null; r.stop(); return; }
@@ -1662,7 +1764,7 @@ ${c.goal || c.change ? `<p class="s">${[['Chce', c.goal], ['Brání jí', c.conf
 <div class="dva">${inp('kn.genre', 'Žánr', '', 'Současný román o vztazích')}${sel('kn.person', 'Kdo vypráví', [['', 'Zatím nevím'], 'hlavní postava v ich-formě', 'střídají se dvě postavy v ich-formě', 'střídá se víc postav v ich-formě', 'er-forma, vždy z hlavy jedné postavy'])}${sel('kn.tense', 'Čas', [['', 'Zatím nevím'], 'přítomný', 'minulý'])}${sel('kn.heat', 'Milostné scény', ['žádné', 'zavřené dveře, scéna skončí dřív', 'smyslné, ale bez explicitních detailů', 'otevřené, když to scéna potřebuje'])}${inp('kn.target', 'Cílový počet slov')}${inp('kn.audience', 'Pro koho je')}${inp('kn.mood', 'Atmosféra')}${inp('kn.author', 'Jméno na knize')}</div>${area('kn.intent', 'Co chceš knihou říct')}${area('kn.styl', 'Čím se tahle kniha liší od mého obvyklého stylu', 'Platí jen pro ni a má přednost před autorským otiskem.', 'Míň ironie, kratší věty, er-forma')}
 ${area('kn.premise', 'O čem to je', 'Dvě tři věty.')}${area('kn.want', 'Co hlavní postava chce')}${area('kn.obstacle', 'Co jí stojí v cestě')}${area('kn.stakes', 'Co ztratí, když to nevyjde', 'Bez tohohle čtenáři přestane záležet na tom, jak to dopadne.')}${area('kn.theme', 'O čem to je pod povrchem')}${area('kn.beat1', 'Co příběh rozjede')}${area('kn.beat2', 'Zlom uprostřed')}${area('kn.beat3', 'Nejhorší chvíle')}${area('kn.beat4', 'Konec')}
 <div><button class="b" data-ai data-a="kostra">Navrhnout prázdná pole</button></div></div></details>
-<section class="sek"><h2>Posudek celé knihy</h2><p class="s">AI přečte všechno, co je napsané, jako beta čtenářka a jako kritička. S klíčem je to nejdražší tlačítko v aplikaci.</p><div><button class="b" data-ai data-a="posudek-knihy">Nechat posoudit celou knihu</button></div>${posudekHtml(b.review)}</section></div>`;
+<section class="sek"><h2>Posudek celé knihy</h2><p class="s">AI přečte všechno, co je napsané, jako beta čtenářka a jako kritička. ${UCET ? 'Z limitu vezme nejvíc ze všech tlačítek.' : 'S klíčem je to nejdražší tlačítko v aplikaci.'}</p><div><button class="b" data-ai data-a="posudek-knihy">Nechat posoudit celou knihu</button></div>${posudekHtml(b.review)}</section></div>`;
   },
 
   hlas() {
@@ -1683,7 +1785,9 @@ ${Object.entries(TECHNIKY).map(([k, t]) => sel(`te.${k}`, t.jmeno, [[0, 'Nic'], 
     const d = Nast.data, b = kniha();
     return `<div class="sloup"><h1>Nastavení</h1>
 <section class="sek"><h2>Vzhled</h2>${sel('na.theme', 'Barvy', [['auto', 'Podle telefonu nebo počítače'], ['light', 'Světlé'], ['dark', 'Tmavé'], ['evening', 'Večerní, teplé']])}</section>
-<section class="sek"><h2>AI</h2>${sel('na.provider', 'Čím se píše', [['rucne', 'Bez klíče, přes schránku'], ['server', 'Claude přes můj server (nejbezpečnější)'], ['claude', 'Claude s klíčem v prohlížeči'], ['gemini', 'Google Gemini s vlastním klíčem']])}
+${UCET ? `<section class="sek"><h2>AI</h2>${sel('na.provider', 'Čím se píše', [['ucet', 'Claude z mého účtu'], ['rucne', 'Přes schránku']])}
+${d.provider === 'ucet' ? `<p>Claude píše rovnou v appce. Čerpá to limit tvého Claude stejně jako chat a nic se neplatí zvlášť. Poprvé se tě zeptá na svolení.</p>${zas('na.preCheck', 'Zkontrolovat zadání před psaním', 'Zlomený kotník a patnáct kilometrů odhalí dřív, než z toho vznikne kapitola.')}${zas('na.autoCheck', 'Po napsání hned zkontrolovat a zapsat do osnovy', 'Když to vypneš, spustíš kontrolu tlačítkem.')}` : '<p>Appka připraví zadání, ty ho vložíš do chatu s Claude a odpověď vložíš zpátky.</p>'}</section>
+<section class="sek"><h2>Kde je kniha uložená</h2>${Zaloha.zapnuta() ? '<p>Ve tvém účtu Claude a taky v tomhle zařízení. Když appku otevřeš jinde pod stejným účtem, kniha se načte sama.</p>' : '<p class="upoz">Účet teď není dostupný, takže se ukládá jen do tohohle zařízení. Stáhni si zálohu.</p>'}<p>Občas si stáhni i vlastní zálohu. Kdybys appku v Claude smazala, zmizí s ní i kniha.</p><div class="lista"><button class="b hl" data-a="zaloha">Stáhnout úplnou zálohu</button><button class="b" data-a="zaloha-mala">Stáhnout bez starších verzí</button><button class="b" data-a="obnova">Nahrát zálohu</button><input type="file" id="soubor" accept=".json,application/json" hidden></div>${Zaloha.zapnuta() ? '<div><button class="b" data-a="gh-uloz">Uložit do účtu teď</button></div>' : ''}</section>` : `<section class="sek"><h2>AI</h2>${sel('na.provider', 'Čím se píše', [['rucne', 'Bez klíče, přes schránku'], ['server', 'Claude přes můj server (nejbezpečnější)'], ['claude', 'Claude s klíčem v prohlížeči'], ['gemini', 'Google Gemini s vlastním klíčem']])}
 ${d.provider === 'rucne' ? '<p>Nic neplatíš navíc. Aplikace připraví zadání, ty ho vložíš do chatu s Claude a odpověď vložíš zpátky. Všechno funguje, jen je to o pár klepnutí delší a kontrola se po psaní nespustí sama.</p>' : ''}
 ${d.provider === 'server' ? `<p>Klíč ke Claude leží na tvém serveru u Cloudflare a do prohlížeče se nikdy nedostane. Tady je jen heslo k serveru, které jde kdykoli změnit. Jak server založit, je v návodu <a href="https://github.com/lucieannabartova-prog/psani-knihy/tree/main/server" target="_blank" rel="noopener">ve složce server</a>.</p>${inp('na.serverUrl', 'Adresa serveru', '', 'https://mezi-radky.jmeno.workers.dev')}<label class="p">Heslo k serveru<input type="password" data-b="na.serverHeslo" value="${e(d.serverHeslo)}" autocomplete="off"></label>` : ''}
 ${d.provider === 'claude' ? `<p>Klíč si vytvoříš na <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>. Platí se podle spotřeby a zvlášť od předplatného Claude. Nastav si tam měsíční limit.</p><label class="p">Klíč k API<input type="password" data-b="na.claudeKey" value="${e(d.claudeKey)}" autocomplete="off" placeholder="sk-ant-"></label>` : ''}
@@ -1698,7 +1802,7 @@ ${d.pamatovat === 'trvale' ? '<p class="upoz">Uložené údaje si může přeč�
 <details${d.ghRepo ? ' open' : ''}><summary>Automatická záloha na GitHub</summary><div class="in"><p>Minutu po poslední změně se kniha sama uloží do soukromého repozitáře. Na druhém zařízení ji odtud načteš.</p>
 <ol><li>Na GitHubu založ <b>soukromý</b> repozitář, třeba kniha-zaloha.</li><li>V <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">nastavení tokenů</a> vytvoř token jen pro tenhle repozitář s právem Contents: Read and write.</li><li>Obojí vlož sem.</li></ol>
 ${inp('na.ghRepo', 'Repozitář', '', 'lucie/kniha-zaloha')}<label class="p">Token<input type="password" data-b="na.ghToken" value="${e(d.ghToken)}" autocomplete="off" placeholder="github_pat_"></label>
-<div class="lista"><button class="b" data-a="gh-uloz">Zálohovat teď</button><button class="b" data-a="gh-nacti">Načíst z GitHubu</button></div>${zalohaStav && zalohaStav !== 'ok' && zalohaStav !== 'konflikt' ? `<p class="upoz">${e(zalohaStav)}</p>` : ''}</div></details></section>
+<div class="lista"><button class="b" data-a="gh-uloz">Zálohovat teď</button><button class="b" data-a="gh-nacti">Načíst z GitHubu</button></div>${zalohaStav && zalohaStav !== 'ok' && zalohaStav !== 'konflikt' ? `<p class="upoz">${e(zalohaStav)}</p>` : ''}</div></details></section>`}
 ${ochranaHtml()}
 <section class="sek"><h2>Knihy</h2><ul class="radky">${S.books.map(x => `<li class="lista mezi"><span class="roste"><b>${e(x.title || 'Bez názvu')}</b>${x === b ? ' <span class="s">otevřená</span>' : ''}</span>${x === b ? '' : `<button class="b" data-a="kniha" data-id="${x.id}">Otevřít</button>`}${S.books.length > 1 ? `<button class="b t zle" data-a="smaz-knihu" data-id="${x.id}">Smazat</button>` : ''}</li>`).join('')}</ul><div><button class="b" data-a="nova-kniha">Nová kniha</button></div></section></div>`;
   },
@@ -1938,7 +2042,7 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('selectionchange', () => { const t = document.getElementById('text'); if (t && document.activeElement === t) vyber = [t.selectionStart, t.selectionEnd]; });
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) { denik(); return uloz(); }
+  if (document.hidden) { denik(); if (UCET && Zaloha.zapnuta() && S.rev !== Nast.data.ghRev && zalohaStav !== 'konflikt') return zalohuj(); return uloz(); }
   if (bezUloziste || neaktivni) return;
   const v = await DB.get('vlastnik').catch(() => OKNO); if (v && v !== OKNO) ztratOkno();
 });
@@ -1955,13 +2059,22 @@ addEventListener('beforeunload', ev => { denik(); if (prace || chybaUlozeni) ev.
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     denniSnimek().catch(() => {});
   } catch (x) { chybaUlozeni = true; console.error(x); }
+  if (UCET) { // na novém zařízení nejdřív počkat na knihu z účtu
+    if (!S.rev) { document.getElementById('v').innerHTML = '<p style="padding:2rem 1rem">Načítám tvou knihu…</p>'; await Promise.race([sladZalohu(), new Promise(r => setTimeout(r, 12000))]); kresli(); } else { kresli(); sladZalohu(); }
+    return;
+  }
   kresli();
   if (bezUloziste) hlas('Tohle je jen náhled, nic se neuloží. Pro psaní otevři aplikaci na její adrese.', 12000);
-  if (Zaloha.zapnuta()) try { // jiné zařízení mohlo psát
-    const sha = await Zaloha.vzdalene();
-    if (sha && sha !== Nast.data.ghSha) { if (S.rev === Nast.data.ghRev) await obnovZGitHubu(); else { zalohaStav = 'konflikt'; kresliUlozeni(); resKonflikt(); } } else if (S.rev !== Nast.data.ghRev) zalohuj();
-  } catch { /* offline: zkusí se to při další záloze */ }
+  await sladZalohu();
 })();
+async function sladZalohu() { // jiné zařízení mohlo psát
+  await uPripoj; kresliUlozeni();
+  if (Zaloha.zapnuta()) try {
+    const sha = await Zaloha.vzdalene();
+    // prohlížeč mohl místní data smazat: prázdná kniha nesmí přepsat tu uloženou
+    if (sha && (sha !== Nast.data.ghSha || S.rev < Nast.data.ghRev)) { if (S.rev === Nast.data.ghRev || !S.rev) await obnovZGitHubu(); else { zalohaStav = 'konflikt'; kresliUlozeni(); resKonflikt(); } } else if (S.rev !== Nast.data.ghRev) zalohuj();
+  } catch { /* offline: zkusí se to při další záloze */ if (UCET) { clearTimeout(zalohaCas); zalohaCas = setTimeout(sladZalohu, 30000); } }
+}
 
 // Mezi řádky: vztahy, svět, linky, scény, křivky, studio, redakční rada, Co kdyby, nápadník, vydání.
 
@@ -2302,7 +2415,7 @@ ${b.whatifs.map(w => `<details class="sek"${w.stav === 'nova' ? ' open' : ''}><s
 
   vydani() {
     const b = kniha();
-    return `<div class="sloup"><h1>Vydání</h1><section class="sek"><h2>Stáhnout rukopis</h2><div class="lista"><button class="b" data-a="docx">Word</button><button class="b" data-a="epub">EPUB do čtečky</button><button class="b" data-a="pdf">PDF</button><button class="b" data-a="md">Markdown</button><button class="b" data-a="txt">Prostý text</button></div><p class="s">PDF se uloží přes tisk. Celý projekt i s postavami a poznámkami stáhneš v Nastavení jako zálohu.</p></section>
+    return `<div class="sloup"><h1>Vydání</h1><section class="sek"><h2>Stáhnout rukopis</h2><div class="lista"><button class="b" data-a="docx">Word</button><button class="b" data-a="epub">EPUB do čtečky</button>${UCET ? '' : '<button class="b" data-a="pdf">PDF</button>'}<button class="b" data-a="md">Markdown</button><button class="b" data-a="txt">Prostý text</button></div><p class="s">${UCET ? 'PDF uděláš z Wordu.' : 'PDF se uloží přes tisk.'} Celý projekt i s postavami a poznámkami stáhneš v Nastavení jako zálohu.</p></section>
 <section class="sek"><h2>Nahrát rozepsaný rukopis</h2><p class="s">Word, Markdown nebo prostý text. Založí se z něj nová kniha, kapitoly se poznají podle nadpisů.</p><div><button class="b" data-a="import">Vybrat soubor</button><input type="file" id="rukopis" accept=".docx,.txt,.md" hidden></div></section>
 <section class="sek"><h2>Texty k vydání</h2>${Object.entries(VYDANI).map(([k, v]) => `<details${b.pub[k] ? '' : ''}><summary>${v[0]}</summary><div class="in">${b.pub[k] ? area(`pu.${k}`, v[0]) : ''}<div><button class="b" data-ai data-a="vydani" data-q="${k}">${b.pub[k] ? 'Napsat znovu' : 'Navrhnout'}</button></div></div></details>`).join('')}</section></div>`;
   },
@@ -2497,7 +2610,7 @@ document.addEventListener('dragover', ev => { if (tahnu && ev.target.closest('na
 document.addEventListener('dragend', () => { tahnu = null; });
 document.addEventListener('drop', ev => { const n = tahnu && ev.target.closest('nav .kap [data-id]'); if (!n) return; ev.preventDefault(); const b = kniha(), c = b.chapters.find(x => x.id === tahnu), i = b.chapters.findIndex(x => x.id === n.dataset.id); tahnu = null; if (b.chapters[i] === c) return; b.chapters = b.chapters.filter(x => x !== c); b.chapters.splice(i, 0, c); zmena(); kresli(); });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!UCET && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 </script>
 </body>

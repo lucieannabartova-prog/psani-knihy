@@ -53,8 +53,9 @@ const Nast = {
       const u = JSON.parse(localStorage.getItem('psani-knihy-nastaveni') || '{}');
       if (!u.pamatovat && TAJNE.some(k => u[k])) u.pamatovat = 'trvale'; // kdo už klíč uložený měl, nesmí o něj přijít
       Object.assign(Nast.data, u);
+      if (UCET && u.provider !== 'rucne') Nast.data.provider = 'ucet';
       if (Nast.data.pamatovat === 'relace') Object.assign(Nast.data, JSON.parse(sessionStorage.getItem('psani-knihy-klice') || '{}'));
-    } catch { /* bez úložiště jen do zavření */ }
+    } catch { if (UCET) Nast.data.provider = 'ucet'; /* bez úložiště jen do zavření */ }
   },
   save() {
     try {
@@ -143,7 +144,7 @@ async function volej(url, opt) {
     throw new Error('Nejde se spojit s AI. Zkontroluj připojení k internetu a zkus to znovu.');
   }
 }
-async function claude({ system, user, images = [] }, model, signal, onText) {
+async function claudeApi({ system, user, images = [] }, model, signal, onText) {
   const srv = Nast.data.provider === 'server';
   const r = await volej(srv ? Nast.data.serverUrl.replace(/\/+$/, '') + '/v1/messages' : 'https://api.anthropic.com/v1/messages', {
     method: 'POST', signal,
@@ -265,6 +266,7 @@ function mistniKontrola(t) {
 
 // ---------- export ----------
 function stahni(jmeno, blob) {
+  if (UCET) return uStahni(jmeno, blob);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = jmeno;
   document.body.append(a); a.click(); a.remove();

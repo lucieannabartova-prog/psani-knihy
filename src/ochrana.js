@@ -62,11 +62,12 @@ function denik() { // synchronní pojistka: při zavření už databáze nemusí
   }
 }
 
+let zmenaOd = 0; // od kdy čeká něco na zálohu
 function zmena() {
   S.rev++; ulozeno = false; clearTimeout(uklada); uklada = setTimeout(uloz, 500);
   const b = kniha(), d = new Date().toISOString().slice(0, 10);
   clearTimeout(logCas); logCas = setTimeout(() => { b.log[d] = b.chapters.reduce((s, c) => s + slova(c.text).length, 0); }, 400);
-  if (Zaloha.zapnuta() && zalohaStav !== 'konflikt') { clearTimeout(zalohaCas); zalohaCas = setTimeout(() => zalohuj(), 60000); }
+  if (Zaloha.zapnuta() && zalohaStav !== 'konflikt') { clearTimeout(zalohaCas); if (!zmenaOd) zmenaOd = Date.now(); zalohaCas = setTimeout(() => zalohuj(), UCET ? (Date.now() - zmenaOd > 60000 ? 500 : 8000) : 60000); }
   kresliUlozeni();
 }
 async function uloz() {
@@ -88,12 +89,13 @@ async function uloz() {
 // ---------- trvalý stav ukládání ----------
 let zalohaV = 0;
 function stavUlozeni() {
-  if (bezUloziste) return ['zle', 'Náhled, nic se neukládá'];
+  if (bezUloziste && !(UCET && Zaloha.zapnuta())) return ['zle', 'Náhled, nic se neukládá'];
   if (neaktivni) return ['zle', 'Píše se v jiném okně'];
   if (chybaUlozeni) return ['zle', 'Chyba ukládání'];
-  if (!ulozeno) return ['', 'Ukládám'];
-  if (zalohaStav === 'konflikt') return ['zle', 'Uloženo v zařízení, na GitHubu je jiná verze'];
+  if (!ulozeno && !bezUloziste) return ['', 'Ukládám'];
+  if (zalohaStav === 'konflikt') return ['zle', `Uloženo v zařízení, ${MISTO.na} je jiná verze`];
   if (Zaloha.zapnuta()) {
+    if (UCET) return S.rev === Nast.data.ghRev ? ['ok', 'Uloženo ve tvém účtu'] : zalohuje ? ['', 'Ukládám do účtu'] : zalohaStav && zalohaStav !== 'ok' ? ['zle', 'Uloženo v zařízení, do účtu zatím ne'] : ['', 'Uloženo v zařízení, za chvíli i v účtu'];
     if (zalohuje) return ['', 'Uloženo v zařízení, zálohuju'];
     if (S.rev === Nast.data.ghRev) return ['ok', `Zálohováno${zalohaV ? ' ' + new Date(zalohaV).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) : ''}`];
     if (!navigator.onLine) return ['', 'Uloženo v zařízení, čeká na internet'];
@@ -240,38 +242,38 @@ async function resKonflikt() {
   const zaklad = await DB.get('zaklad').catch(() => null), konf = [];
   const nove = spoj(zaklad || undefined, kopie(S), r.stav, [], konf, null, '');
   const uk = x => typeof x === 'string' ? x : JSON.stringify(x, null, 1);
-  const v = await okno({ nadpis: 'Psala jsi na dvou zařízeních', telo: `<p>${konf.length ? `Nezávislé úpravy se spojí samy. ${konf.length === 1 ? 'Na jednom místě se verze liší' : `Na ${konf.length} místech se verze liší`} a musíš vybrat.` : 'Úpravy se nikde nekříží, takže se dají spojit bez ztráty.'} Oba stavy se předtím uloží do snímků v Nastavení.</p>${konf.map((k, i) => `<div class="zmena"><h3>${e(k.kde)}</h3><details><summary>Rozdíl</summary><div class="rozdil in">${rozdil(uk(k.b), uk(k.a))}</div><p class="s"><del>Přeškrtnuté</del> je na GitHubu, <ins>podtržené</ins> tady.</p></details><label class="zas"><input type="radio" name="kf${i}" value="a" checked><span>Nechat z tohohle zařízení</span></label><label class="zas"><input type="radio" name="kf${i}" value="b" id="kb${i}"><span>Vzít z GitHubu</span></label></div>`).join('')}`, akce: [['spojit', 'Spojit', 'hl'], ['vzdalena', 'Vzít jen verzi z GitHubu'], ['mistni', 'Nechat jen tuhle'], ['', 'Rozhodnout později', 't']] });
+  const v = await okno({ nadpis: 'Psala jsi na dvou zařízeních', telo: `<p>${konf.length ? `Nezávislé úpravy se spojí samy. ${konf.length === 1 ? 'Na jednom místě se verze liší' : `Na ${konf.length} místech se verze liší`} a musíš vybrat.` : 'Úpravy se nikde nekříží, takže se dají spojit bez ztráty.'} Oba stavy se předtím uloží do snímků v Nastavení.</p>${konf.map((k, i) => `<div class="zmena"><h3>${e(k.kde)}</h3><details><summary>Rozdíl</summary><div class="rozdil in">${rozdil(uk(k.b), uk(k.a))}</div><p class="s"><del>Přeškrtnuté</del> je ${MISTO.na}, <ins>podtržené</ins> tady.</p></details><label class="zas"><input type="radio" name="kf${i}" value="a" checked><span>Nechat z tohohle zařízení</span></label><label class="zas"><input type="radio" name="kf${i}" value="b" id="kb${i}"><span>Vzít ${MISTO.z}</span></label></div>`).join('')}`, akce: [['spojit', 'Spojit', 'hl'], ['vzdalena', `Vzít jen verzi ${MISTO.z}`], ['mistni', 'Nechat jen tuhle'], ['', 'Rozhodnout později', 't']] });
   if (!v) return kresliUlozeni();
-  await snimek('GitHub před spojením', true, r.stav);
+  await snimek(`${MISTO.kdo} před spojením`, true, r.stav);
   if (v === 'spojit') konf.forEach((k, i) => { const b = document.getElementById('kb' + i).checked; if (b) k.set(k.b); });
   const cil = v === 'spojit' ? nove : v === 'vzdalena' ? r.stav : S;
   await nahradStav(cil, 'toto zařízení před spojením');
-  Nast.data.ghSha = r.sha; Nast.save(); zalohaStav = 'ok';
-  await DB.set('zaklad', bezVerzi(r.stav)); // společný základ je to, co je teď na GitHubu
+  Nast.data.ghSha = r.sha; Nast.data.ghRev = 0; Nast.save(); zalohaStav = 'ok';
+  if (!bezUloziste) await DB.set('zaklad', bezVerzi(r.stav)); // společný základ je to, co je teď na GitHubu
   await zalohuj(false, true);
 }
 async function zalohuj(prepsat, rucne) {
   clearTimeout(zalohaCas);
   if (!Zaloha.zapnuta() || neaktivni) return;
   if (prace || zalohuje) { if (rucne) hlas('Zkus to, až AI nebo předchozí záloha doběhne.'); else zalohaCas = setTimeout(() => zalohuj(), 20000); return; }
-  zalohuje = true; kresliUlozeni();
+  zalohuje = true; zmenaOd = 0; kresliUlozeni();
   try {
     await uloz(); // na GitHubu nesmí být nic, co ještě není tady
-    const v = await Zaloha.nahraj(S, prepsat);
+    const v = S.rev < Nast.data.ghRev && !prepsat ? 'konflikt' : await Zaloha.nahraj(S, prepsat);
     zalohaStav = v; if (v === 'ok') zalohaV = Date.now();
     zalohuje = false;
-    if (v === 'konflikt') resKonflikt(); else if (rucne) hlas('Záloha je na GitHubu.');
+    if (v === 'konflikt') resKonflikt(); else if (rucne) hlas(`Záloha je ${MISTO.na}.`);
   } catch (x) {
-    zalohaStav = x.message; if (rucne || navigator.onLine) hlas('Záloha se nepovedla. ' + x.message, 9000);
-    zalohaCas = setTimeout(() => zalohuj(), 300000);
+    zalohaStav = x.message; if (rucne || (navigator.onLine && !UCET)) hlas('Záloha se nepovedla. ' + x.message, 9000);
+    zalohaCas = setTimeout(() => zalohuj(), UCET ? 30000 : 300000);
   }
   zalohuje = false; kresliUlozeni(); if (T === 'nastaveni' && !DLG.open) kresli();
 }
 async function obnovZGitHubu() {
   try {
-    const r = await Zaloha.stahni(); if (!r) return hlas('Na GitHubu zatím žádná záloha není.');
-    await nahradStav(r.stav, 'před načtením z GitHubu');
-    Nast.data.ghSha = r.sha; Nast.data.ghRev = S.rev; Nast.save(); zalohaStav = 'ok'; await DB.set('zaklad', bezVerzi(r.stav)); kresliUlozeni(); hlas('Kniha je načtená z GitHubu.');
+    const r = await Zaloha.stahni(); if (!r) return hlas(`Zatím ${MISTO.na} žádná kniha není.`);
+    await nahradStav(r.stav, `před načtením ${MISTO.z}`);
+    Nast.data.ghSha = r.sha; Nast.data.ghRev = S.rev; Nast.save(); zalohaStav = 'ok'; if (!bezUloziste) await DB.set('zaklad', bezVerzi(r.stav)); kresliUlozeni(); hlas(`Kniha je načtená ${MISTO.z}.`);
   } catch (x) { hlas(x.message, 9000); }
 }
 

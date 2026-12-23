@@ -11,8 +11,15 @@ for fam, slug, styles in [('Literata Variable', 'literata', ['normal', 'italic']
         for sub, rng in [('latin-ext', EXT), ('latin', LAT)]:
             b = base64.b64encode((src / f'fonts/{slug}-{sub}-wght-{st}.woff2').read_bytes()).decode()
             fonts += f'@font-face{{font-family:"{fam}";font-style:{st};font-weight:400 900;font-display:swap;src:url(data:font/woff2;base64,{b}) format("woff2");unicode-range:{rng}}}\n'
-js = "'use strict';\n" + '\n'.join(r(f) for f in ('prompts.js', 'core.js', 'ochrana.js', 'pamet.js', 'app.js', 'rozsireni.js'))
+js = "'use strict';\n" + '\n'.join(r(f) for f in ('prompts.js', 'core.js', 'ucet.js', 'ochrana.js', 'pamet.js', 'app.js', 'rozsireni.js'))
 assert '</script' not in js
 out = r('index.html').replace('/*FONTS*/', fonts).replace('/*CSS*/', r('app.css')).replace('/*JS*/', js)
 (src.parent / 'index.html').write_text(out, encoding='utf8')
 print(len(out) // 1024, 'kB')
+
+# druhá podoba pro artefakt v Claude: bez vlastní CSP, manifestu a ikon, ty tam řeší Claude
+import re
+u = re.sub(r'<meta http-equiv="Content-Security-Policy".*?>\n|<link rel="(?:manifest|apple-touch-icon)".*?>\n', '', out)
+u = u.replace(',viewport-fit=cover', '').replace('<title>Mezi řádky</title>', '<title>Mezi řádky</title>\n<meta name="claude:search" content="Osobní studio na psaní knihy v češtině. Autorka zapíše hrubý děj a Claude z něj napíše kapitolu jejím hlasem. Má kapitoly, postavy, osnovu, vztahy, přehled kdo co ví, hlídače chyb, nápady a export do Wordu a EPUB. Vypadá jako papír s červenou linkou na okraji.">')
+(src.parent / 'ucet').mkdir(exist_ok=True)
+(src.parent / 'ucet' / 'index.html').write_text(u, encoding='utf8')

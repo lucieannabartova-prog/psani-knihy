@@ -17,6 +17,7 @@ Celá aplikace je v souboru `index.html`; `sw.js`, `manifest.webmanifest` a ikon
 - `src/rozsireni.js` – vztahy, svět, linky, křivky, studio, rada, Co kdyby, nápadník, vydání
 - `src/ochrana.js` – ukládání, verze, snímky, koš, spojení dvou zařízení, stav uložení
 - `server/` – nepovinný server, který drží klíč ke Claude mimo prohlížeč
+- `src/ucet.js` – podoba pro Claude: AI přes účet bez klíče a kniha uložená v účtu (`sestav.py` ji skládá do `ucet/`)
 - `src/pamet.js` – paměť knihy: scény, kdo co ví, psychologie postav, dopady změn, vyhledávání
 - `testy/` – zkoušky, že se text neztratí a paměť knihy sedí
 - `src/app.js`, `src/app.css` – obrazovky a vzhled
