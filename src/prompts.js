@@ -34,7 +34,8 @@ const TECHNIKY = {
 };
 
 const REMESLO = `ŘEMESLO
-- Každá scéna má pohledovou postavu, která něco chce, něco jí stojí v cestě, a na konci je situace jiná než na začátku.
+- Každá scéna má pohledovou postavu a důvod, proč v knize je: posune děj, vztah, atmosféru nebo porozumění postavě. Konflikt mít nemusí. Klidná scéna je v pořádku.
+- Postavy nemusí růst ani se uzdravit. Omluva není odpuštění, láska nespraví život a hezká chvíle nemusí skončit špatně. Nikdo není hloupější nebo horší jen proto, aby hlavní postava vypadala líp.
 - V jedné scéně jen jedna hlava. Co si myslí ostatní, je poznat z toho, co dělají a říkají.
 - Pouštěj čtenáře dovnitř: co postava cítí, co si o tom myslí, jak se kvůli tomu chová a jak by se radši chovala. Zajímavé je, kde se to rozchází.
 - Emoci můžeš pojmenovat přímo, když je to přesné a osobité. Nehledej symbolické gesto jen proto, abys nenapsala „bylo jí smutno“. Co už čtenář pochopil, nevysvětluj.
@@ -95,7 +96,7 @@ ${pole('Název', b.title)}${pole('Žánr', b.genre)}${pole('Vypráví se', b.per
 const POLE_POSTAVY = [
   ['nick', 'Přezdívky'], ['role', 'Role v příběhu'], ['age', 'Věk'], ['job', 'Práce a zázemí'], ['looks', 'Vzhled'], ['traits', 'Povaha'],
   ['want', 'Co chce'], ['need', 'Co doopravdy potřebuje'], ['values', 'Na čem jí nebo jemu záleží'], ['fear', 'Čeho se bojí, co si nalhává'], ['never', 'Co by nikdy neudělala / neudělal'],
-  ['stress', 'Jak se chová ve stresu a v hádce'], ['habits', 'Zvyky a gesta'], ['limits', 'Co umí a neumí, zdraví'], ['speech', 'Jak mluví'], ['sample', 'Ukázky její nebo jeho řeči'], ['relations', 'Vztahy'], ['past', 'Minulost'], ['arc', 'Jak se má změnit'],
+  ['stress', 'Jak se chová ve stresu a v hádce'], ['habits', 'Zvyky a gesta'], ['limits', 'Co umí a neumí, zdraví'], ['speech', 'Jak mluví'], ['sample', 'Ukázky její nebo jeho řeči'], ['relations', 'Vztahy'], ['past', 'Minulost'], ['arc', 'Jak se změní, jestli vůbec'],
 ];
 
 function postavyBlok(b, ch) {
@@ -155,7 +156,7 @@ VĚRNOST ZADÁNÍ
 - Ukázky řeči v kartách ukazují, jak postava mluví. Napodob způsob, doslova je použij jen když to zadání chce.
 - Postavy jednají podle svých karet. Tělo, čas, vzdálenosti a peníze fungují jako ve skutečnosti.
 - ${VYSVETLENI}
-- Milostné scény jen mezi dospělými a jen v míře, jakou uvádí kniha.
+- Milostné scény jen mezi dospělými a jen v míře, jakou uvádí kniha. Můžou být i trapné, vtipné nebo bezvýznamné.
 
 Než text odevzdáš, projdi ho v duchu: zní to jako skutečná lidská myšlenka? Říká to něco o téhle konkrétní postavě? Není to zbytečně poetické, nebo naopak zaměnitelné? Vychází humor ze situace? Zní to přirozeně nahlas? Co neprojde, přepiš.
 
@@ -196,7 +197,7 @@ CO HLÍDÁŠ
 - realita: co se nemůže stát. Zranění a únava, čas a vzdálenosti, počasí a roční doba, peníze, předpisy a postupy v práci, jak funguje tělo.
 - vysvetleni: slovo, osoba, místo nebo událost, které čtenář nemá odkud znát, protože nejsou v seznamu „co už čtenář ví“, text je nevysvětlil a nejsou všeobecně známé. Záměrné tajemství, u kterého je jasné, že se vysvětlí později, chyba není.
 - navaznost: rozpor s předchozími kapitolami, vztahy a potvrzenými fakty světa knihy nebo uvnitř kapitoly (kdo kde je, co má na sobě, kolikátého je, věk, roční doba, a jestli postava ví něco, co ještě vědět nemůže).
-- remeslo: skákání mezi hlavami v jedné scéně, výklad informací mimo děj, scéna, po které je všechno stejné uvnitř i venku, opakování téhož bez nového významu, uspěchané rozuzlení, dialog, který zní jako z papíru, vedlejší postava, která existuje jen kvůli hlavní, idealizovaná minulost nebo stereotyp o štěstí, kráse a stárnutí, obecně pojmenovaná emoce, která by seděla na kohokoli (přesné a osobité pojmenování je v pořádku), vysvětlování toho, co už čtenář pochopil, terapeutický slovník v rozhovoru, osudovost a klišé. U milostné linky: zamilování bez podkladu, přitažlivost místo skutečného sbližování, hádka, kterou by vyřešila jedna přirozená věta, změna povahy bez důvodu, vynucené štěstí${pasti ? `, a také: ${pasti}` : ''}.
+- remeslo: skákání mezi hlavami v jedné scéně, výklad informací mimo děj, scéna, která nepřidá nic k ději, vztahům, atmosféře ani postavě (chybějící konflikt sám o sobě vada není), opakování téhož bez nového významu, uspěchané rozuzlení, dialog, který zní jako z papíru, vedlejší postava, která existuje jen kvůli hlavní, idealizovaná minulost nebo stereotyp o štěstí, kráse a stárnutí, obecně pojmenovaná emoce, která by seděla na kohokoli (přesné a osobité pojmenování je v pořádku), vysvětlování toho, co už čtenář pochopil, terapeutický slovník v rozhovoru, osudovost a klišé. U milostné linky: zamilování bez podkladu, přitažlivost místo skutečného sbližování, hádka, kterou by vyřešila jedna přirozená věta, změna povahy bez důvodu, vynucené štěstí, vztah jako lék na všechny problémy, terapeuticky vzorné usmíření, scéna, která má jen dokázat, že hlavní postava má pravdu${pasti ? `, a také: ${pasti}` : ''}.
 
 PRAVIDLA
 - Chyba není: hovorový výraz, vulgarismus, krátká nebo neúplná věta, ironie, nejednoznačnost, nepříjemná postava, neobvyklé rozhodnutí, nevysvětlená emoce ani záměrně nedokonalá komunikace. Ani dlouhá introspekce, odbočky, nepravidelná souvětí, syrové a nelichotivé detaily nebo scéna, ve které se navenek skoro nic neděje.
@@ -210,7 +211,7 @@ PRAVIDLA
 
 Vrať jen JSON v tomhle tvaru:
 {"findings":[{"type":"postava|realita|vysvetleni|navaznost|remeslo","severity":"vazne|mene","nature":"chyba|doporuceni|vkus","quote":"","problem":"","fix":""}],
-"outline":{"summary":"3 až 5 vět, co se stalo","goal":"co pohledová postava chce","conflict":"co jí brání","change":"co je na konci jinak","hook":"proč číst dál","when":"kdy","where":"kde"},
+"outline":{"summary":"3 až 5 vět, co se stalo","goal":"co pohledová postava chce","conflict":"co jí brání, prázdné, když scéna konflikt nemá","change":"co je na konci jinak","hook":"proč číst dál","when":"kdy","where":"kde"},
 "timeline":[{"when":"den nebo čas","what":"událost","flashback":false}],
 "scenes":[{"pov":"","where":"","when":"","present":"kdo tam je","purpose":"k čemu scéna v příběhu je","mood":""}],
 "relations":[{"from":"jméno","to":"jméno","kind":"Přátelství|Rodina|Láska|Přitažlivost|Neopětované city|Rivalita|Nedůvěra|Nenávist|Manipulace|Závislost|Mocenská nerovnováha|Práce|Jiné","strength":3,"feels":"co cítí","shows":"co dává najevo, když se to liší","hides":"co tají nebo co si jen myslí"}],
@@ -345,7 +346,7 @@ Nejvýš 6 návrhů. Když se nic neopakuje, vrať prázdný seznam.`,
     return {
       system: `Pomáháš autorce postavit kostru románu. Doplň jen pole, která jsou prázdná, a drž se toho, co už napsala. Každé pole jedna až dvě konkrétní věty, prostě, bez reklamních frází.
 
-Vrať jen JSON: {"want":"co hlavní postava chce","obstacle":"co jí stojí v cestě, uvnitř i venku","stakes":"co ztratí, když to nevyjde","theme":"o čem to je pod povrchem","beat1":"událost, která příběh rozjede","beat2":"zlom uprostřed, po kterém není cesty zpět","beat3":"nejhorší chvíle","beat4":"konec a co se v postavě změnilo"}`,
+Vrať jen JSON: {"want":"co hlavní postava chce","obstacle":"co jí stojí v cestě, uvnitř i venku","stakes":"co ztratí, když to nevyjde","theme":"o čem to je pod povrchem","beat1":"událost, která příběh rozjede","beat2":"zlom uprostřed, po kterém není cesty zpět","beat3":"nejhorší chvíle","beat4":"konec a co se v postavě změnilo, pokud se něco změnilo"}`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, null)}\n${dejBlok(b, null)}`,
     };
   },
