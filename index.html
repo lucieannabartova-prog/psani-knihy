@@ -175,6 +175,8 @@ const TECHNIKY = {
 
 const REMESLO = `ŘEMESLO
 - Každá scéna má pohledovou postavu a důvod, proč v knize je: posune děj, vztah, atmosféru nebo porozumění postavě. Konflikt mít nemusí. Klidná scéna je v pořádku.
+- Pomalé vyprávění je v pořádku, opakování známého ne. Motivace se může ukázat později nebo nikdy. Nedělej ale tajemství z něčeho, na co by postava sama přirozeně myslela.
+- Silná emoce nepotřebuje hromadu tragédií. Kapitola nemusí končit napínavě ani ponaučením a čtenáři neříkej, co si má myslet.
 - Postavy nemusí růst ani se uzdravit. Omluva není odpuštění, láska nespraví život a hezká chvíle nemusí skončit špatně. Nikdo není hloupější nebo horší jen proto, aby hlavní postava vypadala líp.
 - V jedné scéně jen jedna hlava. Co si myslí ostatní, je poznat z toho, co dělají a říkají.
 - Pouštěj čtenáře dovnitř: co postava cítí, co si o tom myslí, jak se kvůli tomu chová a jak by se radši chovala. Zajímavé je, kde se to rozchází.
@@ -205,17 +207,25 @@ const AI_MANYRY = `CO NEPSAT
 - Přirovnání v každém odstavci. Raději konkrétní věc.
 - Otrocké překlady z angličtiny. Česky se mluví česky.`;
 
+// Vrstvy: A jazyk, B filozofie, C dramaturgie, D konkrétní kniha, E postava (ta je v kartě).
+function vrstvy(voice) {
+  const b = kniha(), z = voice.zjisteni.filter(x => x.stav === 'ano' && (!x.plati || x.plati === b.id || b.characters.some(c => 'p' + c.id === x.plati)));
+  const kde = x => (!x.plati ? '' : x.plati === b.id ? ' (jen v téhle knize)' : ` (jen postava ${(b.characters.find(c => 'p' + c.id === x.plati) || {}).name})`);
+  return [['autorsky_jazyk', voice.rules], ['autorska_filozofie', voice.philosophy], ['dramaturgicke_preference', voice.drama], ['zjisteni_schvalena_autorkou', z.map(x => `- ${x.text}${kde(x)}${x.vyjimka ? ` Výjimka: ${x.vyjimka}` : ''}`).join('\n')], ['odchylky_teto_knihy', b.styl]]
+    .filter(x => x[1].trim()).map(([t, v]) => `<${t}>\n${v.trim()}\n</${t}>`).join('\n');
+}
 function hlasBlok(voice) {
   const ukazky = voice.samples.filter(s => s.text.trim()).map((s, i) => `<ukazka cislo="${i + 1}">\n${s.text.trim()}\n</ukazka>`).join('\n');
-  const vzory = voice.examples.filter(x => x.good.trim());
-  return `HLAS AUTORKY (má přednost před vším ostatním stylem)
-Text musí znít, jako by ho napsala ona sama. Když si podklady odporují, platí toto pořadí: 1. její vlastní texty, 2. formulace, které schválila, 3. její autorský profil, 4. rozbor hlasu. Mluvená řeč se v knize trochu učeše: výplňková slova nech jen tam, kde dávají větě rytmus. Její oblíbená slova a ironické dovětky nejsou povinná výbava, nedávej je do každého odstavce.
-Je to hlas vyprávění. Postavy v dialozích mluví každá po svém podle karty, ne všechny jsou stejně vtipné a výřečné jako ona. Vnitřní hlas pohledové postavy se jejímu hlasu blíží, ale pořád patří té postavě.
-${voice.rules.trim() ? `\n<autorsky_profil>\n${voice.rules.trim()}\n</autorsky_profil>\n` : ''}${vzory.length ? `\n<schvalene_formulace>\nUkazují směr. Nekopíruj je do textu a nedělej z nich šablonu.\n${vzory.map(x => `- Ano: ${x.good.trim()}${x.bad.trim() ? `\n  Ne: ${x.bad.trim()}` : ''}`).join('\n')}\n</schvalene_formulace>\n` : ''}${voice.profile.trim() ? `\n<rozbor_hlasu>\n${voice.profile.trim()}\n</rozbor_hlasu>\n` : ''}${voice.banned.trim() ? `\n<cemu_se_vyhybat>\n${voice.banned.trim()}\n</cemu_se_vyhybat>\n` : ''}${ukazky ? `\nJejí vlastní texty. Ber z nich jen způsob řeči, neopisuj celé věty a neber z nich fakta, jména ani události:\n${ukazky}` : '\nJejí vlastní texty zatím nejsou. Piš přirozenou současnou češtinou, prostě a bez ozdob.'}`;
+  const vzory = voice.examples.filter(x => x.good.trim()), v = vrstvy(voice);
+  return `HLAS AUTORKY (má přednost před obecnými pravidly níže)
+Text musí znít, jako by ho napsala ona sama. Nejvyšší slovo má její konkrétní zadání. Potom platí: 1. její vlastní texty, 2. její profil a schválená zjištění, 3. formulace, které schválila, 4. rozbor hlasu. Odchylky konkrétní knihy mají přednost před obecným profilem.
+Je to hlas vyprávění. Postavy mluví a přemýšlejí každá po svém podle karty, ne všechny jsou stejně vtipné, výřečné a zadumané jako ona. Vnitřní hlas pohledové postavy se jejímu blíží, ale patří té postavě.
+Styl nesmí ztuhnout do šablony: neopakuj oblíbená slova, ironické dovětky, stejné vnitřní konflikty ani schválené věty. Introspekci použij tam, kde ji situace opravdu otevírá, ne v každé scéně. Drž pestrost: ne všechno je melancholické nebo úzkostné, i když to tak v některé ukázce je.
+${v ? `\n${v}\n` : ''}${vzory.length ? `\n<schvalene_formulace>\nVětšinou je napsala AI a autorka je schválila. Ukazují směr, do textu je nekopíruj.\n${vzory.map(x => `- Ano: ${x.good.trim()}${x.bad.trim() ? `\n  Ne: ${x.bad.trim()}` : ''}`).join('\n')}\n</schvalene_formulace>\n` : ''}${voice.profile.trim() ? `\n<rozbor_hlasu>\n${voice.profile.trim()}\n</rozbor_hlasu>\n` : ''}${voice.banned.trim() ? `\n<cemu_se_vyhybat>\n${voice.banned.trim()}\n</cemu_se_vyhybat>\n` : ''}${ukazky ? `\nJejí vlastní texty. Ber z nich způsob psaní, neopisuj celé věty a neber z nich fakta, jména ani události. Jsou to pracovní texty: překlepy a přeskakování mezi ich-formou a er-formou nejsou styl. O jejím životě z nich nic nevyvozuj.\n${ukazky}` : '\nJejí vlastní texty zatím nejsou. Piš přirozenou současnou češtinou, prostě a bez ozdob.'}`;
 }
 
 // pro role, které text posuzují: co je záměr, ne chyba
-const profilBlok = voice => (voice.rules.trim() ? `\n\n<autorsky_profil>\nTakhle autorka píše záměrně. Co profil chce nebo dovoluje, není chyba. Má přednost před obecnými pravidly řemesla.\n${voice.rules.trim()}\n</autorsky_profil>` : '');
+const profilBlok = voice => { const v = vrstvy(voice); return v ? `\n\n<autorsky_profil>\nTakhle autorka píše záměrně. Co profil chce nebo dovoluje, není chyba. Má přednost před obecnými pravidly řemesla.\n${v}\n</autorsky_profil>` : ''; };
 
 function technikyBlok(voice) {
   const zap = Object.keys(TECHNIKY).filter(k => +voice.tech[k] > 0);
@@ -412,7 +422,9 @@ Vrať jen JSON: {"branches":[{"title":"krátký název","brief":"obsah další k
     return {
       system: `Napíšeš upřímný posudek ${ch ? 'kapitoly' : 'celého rukopisu'}. Nejdřív jako beta čtenářka, která si knihu koupila pro zábavu, potom jako zkušená kritička. Text píše kamarádka tvojí kamarádky, takže jsi slušná, ale nic nezamlčuješ. Neutrální „líbilo se mi to“ je k ničemu.
 
-Jako čtenářka odpověz: kde ti utekla pozornost, kde ses ztratila nebo se musela vracet, komu fandíš a kdo tě štve, čemu jsi nevěřila, co čekáš, že se stane.
+Pomalé tempo, klidná kapitola, problematická hlavní postava, nevyřešený konflikt, žádný osobní růst, nešťastný konec ani chybějící ponaučení nejsou samy o sobě chyba. Posuzuj, jestli fungují v téhle knize. U každé výtky je poznat, jestli je to nesrovnalost, nebo tvůj vkus.
+
+Jako čtenářka odpověz: jestli postavy působí jako skuteční lidé a jejich rozhodnutí i vztahy dávají smysl, jestli máš prostor na vlastní výklad, kde ti utekla pozornost, kde ses ztratila nebo se musela vracet, komu fandíš a kdo tě štve, čemu jsi nevěřila, co čekáš, že se stane.
 Jako kritička hledej příčinu, ne příznak. „Táhne se to“ může znamenat pomalé tempo, ale taky nejasný cíl postavy, opakované scény nebo malé sázky. Pojmenuj, co z toho to je, a ukaž kde.
 
 Vrať jen JSON: {"verdict":"3 až 5 vět, celkový dojem bez okolků","good":["co opravdu funguje a proč, konkrétně"],"reader":[{"question":"otázka","answer":"odpověď s odkazem na konkrétní místo"}],"critic":[{"problem":"skutečná příčina","where":"kapitola nebo krátká citace","advice":"co s tím"}],"first_step":"jediná věc, kterou má udělat jako první"}${profilBlok(voice)}`,
@@ -467,17 +479,17 @@ Piš česky, v odrážkách začínajících pomlčkou, dohromady nejvýš 250 s
 
   uceni(voice, reakce) {
     return {
-      system: `Pomáháš zpřesnit autorský profil spisovatelky podle toho, jak reagovala na návrhy AI. Hledej jen to, co se opakuje aspoň dvakrát. Jeden případ není pravidlo. Co už v profilu je, nenavrhuj znovu. Texty AI nejsou důkaz jejího stylu, důkaz je to, co odmítla, a jak návrh sama přepsala.
+      system: `Pomáháš zpřesnit autorský profil spisovatelky podle toho, jak reagovala na návrhy AI. Hledej hlavně to, co se opakuje. Z jednoho případu nedělej obecné pravidlo, když ho navrhneš, označ ho „jednou“. Co si jen myslíš, označ „hypoteza“. Co už v profilu je, nenavrhuj znovu. Texty AI nejsou důkaz jejího stylu, důkaz je to, co odmítla, a jak návrh sama přepsala.
 
-Vrať jen JSON: {"changes":[{"where":"profil|vyhybat|vzor","text":"krátké pravidlo, obrat, kterému se vyhýbat, nebo přesně její vlastní formulace","why":"z čeho to plyne, s krátkou citací"}]}
+Vrať jen JSON: {"changes":[{"where":"profil|vyhybat|vzor","text":"krátké pravidlo, obrat, kterému se vyhýbat, nebo přesně její vlastní formulace","why":"z čeho to plyne, s krátkou citací","certainty":"opakovane|jednou|hypoteza","except":"výjimka, pokud je vidět, jinak prázdné"}]}
 Nejvýš 6 návrhů. Když se nic neopakuje, vrať prázdný seznam.`,
-      user: `<autorsky_profil>\n${voice.rules}\n</autorsky_profil>\n<vyhybat>\n${voice.banned}\n</vyhybat>\n${reakce.map(r => `<reakce typ="${r.typ}">\nNávrh AI: ${r.navrh}\n${r.typ === 'odmítla' ? `Nechala původní: ${r.vysledek}` : `Přepsala na: ${r.vysledek}`}\n</reakce>`).join('\n')}`,
+      user: `<autorsky_profil>\n${vrstvy(voice)}\n</autorsky_profil>\n<vyhybat>\n${voice.banned}\n</vyhybat>\n<uz_zamitla>\n${voice.zjisteni.filter(x => x.stav === 'ne').map(x => x.text).join('\n')}\n</uz_zamitla>\n${reakce.map(r => `<reakce typ="${r.typ}">\nNávrh AI: ${r.navrh}\n${r.typ === 'odmítla' ? `Nechala původní: ${r.vysledek}` : `Přepsala na: ${r.vysledek}`}\n</reakce>`).join('\n')}`,
     };
   },
 
   zkouskaHlasu(voice, tema) {
     return {
-      system: `Píšeš krátkou ukázku prózy hlasem konkrétní autorky, aby si ověřila, že to zní jako ona.\n\n${hlasBlok(voice)}${technikyBlok(voice)}\n\n${AI_MANYRY}\n\nVrať jen text, zhruba 150 slov.`,
+      system: `Napíšeš dvě krátké ukázky prózy na stejný námět hlasem konkrétní autorky, aby vybrala, která zní víc jako ona. Obě se drží jejího profilu, ale liší se v něčem podstatném: poměr vnějšího a vnitřního děje, délka vět, syrovost, humor, přímost emocí.\n\n${hlasBlok(voice)}${technikyBlok(voice)}\n\n${AI_MANYRY}\n\nKaždá má zhruba 100 slov. Vrať jen JSON: {"a":"text","b":"text","rozdil":"čím se liší, jednou větou"}`,
       user: `Námět: ${tema}`,
     };
   },
@@ -497,8 +509,8 @@ Vrať jen JSON: {"want":"co hlavní postava chce","obstacle":"co jí stojí v ce
 const uid = () => Math.random().toString(36).slice(2, 9);
 const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, ai: '', scenes: [], rels: [], curve: {}, lines: [], notes: [] });
 const novaPostava = (o = {}) => ({ id: uid(), name: '', chat: [], draft: '', talk: [], talkDraft: '', moment: '', photo: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
-const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null, author: '', audience: '', mood: '', intent: '', world: [], lines: [], notes: [], noteDraft: '', studio: {}, studioDraft: '', board: null, whatifs: [], whatDraft: '', pub: {}, log: {} });
-const novyStav = () => { const b = novaKniha(); return { v: 1, rev: 0, books: [b], current: b.id, voice: { samples: [], rules: '', examples: [], reakce: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
+const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null, author: '', audience: '', mood: '', intent: '', world: [], lines: [], notes: [], noteDraft: '', studio: {}, studioDraft: '', styl: '', board: null, whatifs: [], whatDraft: '', pub: {}, log: {} });
+const novyStav = () => { const b = novaKniha(); return { v: 1, rev: 0, books: [b], current: b.id, voice: { samples: [], rules: '', philosophy: '', drama: '', zjisteni: [], historie: [], examples: [], reakce: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
 
 function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodit
   if (!s || !Array.isArray(s.books) || !s.books.length) throw new Error('Tohle není záloha z téhle aplikace.');
@@ -978,7 +990,7 @@ const zas = (b, l, h) => `<label class="zas"><input type="checkbox" data-b="${b}
 function cil(c) { // "ch.brief", "po.<id>.name", "vz.<id>.text"…
   const [r, ...k] = c.split('.');
   const pole = k.pop();
-  const o = { kn: kniha, ch: kap, hl: () => S.voice, te: () => S.voice.tech, na: () => Nast.data, po: () => kniha().characters.find(x => x.id === k[0]), vz: () => S.voice.samples.find(x => x.id === k[0]), vf: () => S.voice.examples.find(x => x.id === k[0]), kp: () => kniha().chapters.find(x => x.id === k[0]), ni: () => kniha().threads.find(x => x.id === k[0]), ro: () => kniha().talks.find(x => x.id === k[0]), sv: () => kniha().world.find(x => x.id === k[0]), li: () => kniha().lines.find(x => x.id === k[0]), nt: () => kniha().notes.find(x => x.id === k[0]), pu: () => kniha().pub, cu: () => kniha().chapters.find(x => x.id === k[0]).curve, sc: () => kniha().chapters.find(x => x.id === k[0]).scenes[+k[1]], re: () => kniha().chapters.find(x => x.id === k[0]).rels[+k[1]] }[r]();
+  const o = { kn: kniha, ch: kap, hl: () => S.voice, te: () => S.voice.tech, na: () => Nast.data, po: () => kniha().characters.find(x => x.id === k[0]), vz: () => S.voice.samples.find(x => x.id === k[0]), vf: () => S.voice.examples.find(x => x.id === k[0]), zj: () => S.voice.zjisteni.find(x => x.id === k[0]), kp: () => kniha().chapters.find(x => x.id === k[0]), ni: () => kniha().threads.find(x => x.id === k[0]), ro: () => kniha().talks.find(x => x.id === k[0]), sv: () => kniha().world.find(x => x.id === k[0]), li: () => kniha().lines.find(x => x.id === k[0]), nt: () => kniha().notes.find(x => x.id === k[0]), pu: () => kniha().pub, cu: () => kniha().chapters.find(x => x.id === k[0]).curve, sc: () => kniha().chapters.find(x => x.id === k[0]).scenes[+k[1]], re: () => kniha().chapters.find(x => x.id === k[0]).rels[+k[1]] }[r]();
   return [o, pole, r];
 }
 const hodnota = c => { const [o, k] = cil(c); return o ? o[k] : ''; };
@@ -1036,6 +1048,7 @@ ${m.slov > 80 ? `<details class="sek"><summary>Rozbor textu</summary><div class=
 ${m.nejdelsiSlov > 45 ? `<p>Nejdelší věta má ${m.nejdelsiSlov} slov:</p><button class="cit" data-a="skoc-text" data-q="${e(m.nejdelsi.slice(0, 120))}">${e(m.nejdelsi.slice(0, 120))}…</button>` : ''}
 ${m.opak.length ? `<p>Opakuje se blízko u sebe: ${m.opak.map(o => `${e(o.slovo)} (${o.n}×)`).join(', ')}.</p>` : ''}
 ${m.filtry.length ? `<p>Zkus ubrat, čtenáře to drží dál od postavy: ${m.filtry.map(o => `${e(o[0])} (${o[1]}×)`).join(', ')}.</p>` : ''}
+${(k => k.length ? `<p>Doslova převzaté ze schválených formulací, měly být jen inspirace: ${k.map(x => `„${e(x)}“`).join(', ')}</p>` : '')(opsane(ch.text))}
 ${m.klise.length ? `<p>Klišé: ${m.klise.map(e).join(', ')}.</p>` : ''}</div></details>` : ''}
 </aside></div>`;
   },
@@ -1076,7 +1089,7 @@ ${c.goal || c.change ? `<p class="s">${[['Chce', c.goal], ['Brání jí', c.conf
 <details class="sek"><summary>Časová osa (${cas.length})</summary><ul class="radky in">${cas.map(([k, t, id, n]) => `<li class="lista mezi"><span class="roste"><b>${e(t.when || 'neurčeno')}</b> ${e(t.what)}<br><span class="s">${e(k)}${t.flashback ? ', vzpomínka' : ''}</span></span><button class="b t" data-a="smaz-z-kap" data-id="${id}" data-q="timeline" data-n="${n}">Smazat</button></li>`).join('') || '<li class="s">Doplní se po první kontrole kapitoly.</li>'}</ul></details>
 <details class="sek"${b.premise ? '' : ' open'}><summary>Kostra příběhu</summary><div class="in">
 <p class="s">Tohle AI čte před každou kapitolou. Nemusíš vědět všechno hned.</p>${inp('kn.title', 'Název knihy')}
-<div class="dva">${inp('kn.genre', 'Žánr', '', 'Současný román o vztazích')}${sel('kn.person', 'Kdo vypráví', [['', 'Zatím nevím'], 'hlavní postava v ich-formě', 'střídají se dvě postavy v ich-formě', 'střídá se víc postav v ich-formě', 'er-forma, vždy z hlavy jedné postavy'])}${sel('kn.tense', 'Čas', [['', 'Zatím nevím'], 'přítomný', 'minulý'])}${sel('kn.heat', 'Milostné scény', ['žádné', 'zavřené dveře, scéna skončí dřív', 'smyslné, ale bez explicitních detailů', 'otevřené, když to scéna potřebuje'])}${inp('kn.target', 'Cílový počet slov')}${inp('kn.audience', 'Pro koho je')}${inp('kn.mood', 'Atmosféra')}${inp('kn.author', 'Jméno na knize')}</div>${area('kn.intent', 'Co chceš knihou říct')}
+<div class="dva">${inp('kn.genre', 'Žánr', '', 'Současný román o vztazích')}${sel('kn.person', 'Kdo vypráví', [['', 'Zatím nevím'], 'hlavní postava v ich-formě', 'střídají se dvě postavy v ich-formě', 'střídá se víc postav v ich-formě', 'er-forma, vždy z hlavy jedné postavy'])}${sel('kn.tense', 'Čas', [['', 'Zatím nevím'], 'přítomný', 'minulý'])}${sel('kn.heat', 'Milostné scény', ['žádné', 'zavřené dveře, scéna skončí dřív', 'smyslné, ale bez explicitních detailů', 'otevřené, když to scéna potřebuje'])}${inp('kn.target', 'Cílový počet slov')}${inp('kn.audience', 'Pro koho je')}${inp('kn.mood', 'Atmosféra')}${inp('kn.author', 'Jméno na knize')}</div>${area('kn.intent', 'Co chceš knihou říct')}${area('kn.styl', 'Čím se tahle kniha liší od mého obvyklého stylu', 'Platí jen pro ni a má přednost před autorským otiskem.', 'Míň ironie, kratší věty, er-forma')}
 ${area('kn.premise', 'O čem to je', 'Dvě tři věty.')}${area('kn.want', 'Co hlavní postava chce')}${area('kn.obstacle', 'Co jí stojí v cestě')}${area('kn.stakes', 'Co ztratí, když to nevyjde', 'Bez tohohle čtenáři přestane záležet na tom, jak to dopadne.')}${area('kn.theme', 'O čem to je pod povrchem')}${area('kn.beat1', 'Co příběh rozjede')}${area('kn.beat2', 'Zlom uprostřed')}${area('kn.beat3', 'Nejhorší chvíle')}${area('kn.beat4', 'Konec')}
 <div><button class="b" data-ai data-a="kostra">Navrhnout prázdná pole</button></div></div></details>
 <section class="sek"><h2>Posudek celé knihy</h2><p class="s">AI přečte všechno, co je napsané, jako beta čtenářka a jako kritička. S klíčem je to nejdražší tlačítko v aplikaci.</p><div><button class="b" data-ai data-a="posudek-knihy">Nechat posoudit celou knihu</button></div>${posudekHtml(b.review)}</section></div>`;
@@ -1085,13 +1098,13 @@ ${area('kn.premise', 'O čem to je', 'Dvě tři věty.')}${area('kn.want', 'Co h
   hlas() {
     const v = S.voice, n = maHlas();
     const otazky = ['Vyprávěj, co se ti dneska nebo včera stalo. Jako kamarádce.', 'Popiš člověka, který tě fakt štve. Bez jména.', 'Jak jsi zažila nějaký trapas?', 'Vyprávěj o chvíli, kdy ti bylo smutno, a co jsi u toho dělala.', 'Vysvětli někomu, co děláš v práci, jako by o tom nevěděl vůbec nic.'];
-    return `<div class="sloup"><h1>Můj hlas</h1><p>AI se učí z toho, jak doopravdy mluvíš. Nejlepší je mluvit nahlas a neupravovat to. Hodí se i zkopírované zprávy, které jsi psala kamarádkám.</p>
+    return `<div class="sloup"><h1>Autorský otisk</h1><p>AI se učí z toho, jak doopravdy mluvíš. Nejlepší je mluvit nahlas a neupravovat to. Hodí se i zkopírované zprávy, které jsi psala kamarádkám.</p>
 <p><b>${cislo(n)} slov ukázek.</b> <span class="s">${n < 400 ? 'Pro první výsledek jich dej aspoň 400, líp 1 500.' : n < 1500 ? 'To už stačí. S 1 500 slovy to bude znít přesněji.' : 'To je dost, přidávej už jen to, co zní nejvíc jako ty.'}</span></p>
 <article class="list">${v.samples.map((s, i) => `<div class="sek"><label class="p">${e(s.q || 'Ukázka')}<textarea data-b="vz.${s.id}.text">${e(s.text)}</textarea></label><div class="lista">${mik(`vz.${s.id}.text`)}<button class="b t zle" data-a="smaz-vzorek" data-id="${s.id}">Smazat ukázku</button></div></div>`).join('')}
 <div class="sek"><h2>${v.samples.length ? 'Přidat další' : 'Vyber si, o čem budeš mluvit'}</h2><div class="lista">${otazky.filter(q => !v.samples.some(s => s.q === q)).map(q => `<button class="b" style="text-align:left" data-a="vzorek" data-q="${e(q)}">${e(q)}</button>`).join('')}<button class="b" data-a="vzorek" data-q="">Vložit vlastní text</button><button class="b" data-a="nova-konverzace">Nahrát screenshoty zpráv</button></div></div></article>
 <section class="sek"><h2>Rozbor</h2><p class="s">AI z ukázek popíše, jak mluvíš. Přepiš, co nesedí.</p><div><button class="b${n >= 400 && !v.profile ? ' hl' : ''}" data-ai data-a="rozbor">Rozebrat můj hlas</button></div>${v.profile ? area('hl.profile', 'Jak mluvím') : ''}</section>
 ${profilHtml(v)}
-<section class="sek"><h2>Zkouška</h2><p class="s">Krátký odstavec, na kterém poznáš, jestli to zní jako ty.</p><div class="lista"><input id="tema" style="flex:1 1 12rem" value="Ráno ve frontě na kafe" aria-label="Námět zkoušky"><button class="b" data-ai data-a="zkouska">Napsat odstavec</button></div>${zkouska ? `<p style="font:1.1rem/1.7 var(--kniha);white-space:pre-wrap">${e(zkouska)}</p>` : ''}</section>
+<section class="sek"><h2>Která jsem víc já?</h2><p class="s">AI napíše totéž dvěma způsoby. Vybraná verze půjde mezi schválené formulace, ta druhá mezi odmítnuté.</p><div class="lista"><input id="tema" style="flex:1 1 12rem" value="Ráno ve frontě na kafe" aria-label="Námět zkoušky"><button class="b" data-ai data-a="zkouska">Napsat dvě verze</button></div>${zkouska ? `<p class="s">${e(txt(zkouska.rozdil))}</p>${['a', 'b'].map(k => `<div class="nalez"><p style="font:1.1rem/1.7 var(--kniha);white-space:pre-wrap">${e(zkouska[k])}</p><div><button class="b" data-a="vyber-verzi" data-q="${k}">Tahle</button></div></div>`).join('')}<div><button class="b t" data-a="vyber-verzi" data-q="">Ani jedna</button></div>` : ''}</section>
 <section class="sek"><h2>Co si půjčit od autorů</h2><p class="s">Půjčují se postupy, ne jejich věty. Tvůj hlas má vždycky přednost.</p>
 ${Object.entries(TECHNIKY).map(([k, t]) => sel(`te.${k}`, t.jmeno, [[0, 'Nic'], [1, 'Lehce'], [2, 'Hodně']], t.popis)).join('')}</section></div>`;
   },
@@ -1165,11 +1178,11 @@ ${fotky.length ? `<div class="fotky">${fotky.map((f, i) => `<figure><img src="da
 <section class="sek"><h2>Děj</h2>${area(`ro.${t.id}.story`, 'O co mezi nimi jde')}<div><button class="b" data-a="talk-kapitola">Udělat z toho kapitolu</button></div></section>
 <div><button class="b t zle" data-a="smaz-talk">Smazat konverzaci</button></div></div>`;
 }
-let zkouska = '', vyber = [0, 0];
+let zkouska = null, vyber = [0, 0];
 const pocty = t => `${cislo(slova(t).length)} slov, ${normostrany(t).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} normostrany`;
 
 const IK = { psani: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/>', postavy: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6"/><path d="M15.500 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>', osnova: '<path d="M9 5h11M9 12h11M9 19h11"/><path d="M4 5h.01M4 12h.01M4 19h.01"/>', hlas: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>', napady: '<path d="M9 18h6M10 21h4M8.500 14.500a6 6 0 117 0c-.6.5-1 1.200-1 2v.5h-5v-.5c0-.8-.4-1.500-1-2z"/>', vice: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>', nastaveni: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>' };
-const TITULY = { psani: 'Psaní', postavy: 'Postavy', osnova: 'Osnova', napady: 'Nápady', vztahy: 'Vztahy', linky: 'Dějové linky', svet: 'Svět knihy', krivky: 'Křivky příběhu', hlas: 'Můj hlas', studio: 'AI studio', rada: 'Redakční rada', kdyby: 'Co kdyby?', vydani: 'Vydání', nastaveni: 'Nastavení', vice: 'Více' };
+const TITULY = { psani: 'Psaní', postavy: 'Postavy', osnova: 'Osnova', napady: 'Nápady', vztahy: 'Vztahy', linky: 'Dějové linky', svet: 'Svět knihy', krivky: 'Křivky příběhu', hlas: 'Autorský otisk', studio: 'AI studio', rada: 'Redakční rada', kdyby: 'Co kdyby?', vydani: 'Vydání', nastaveni: 'Nastavení', vice: 'Více' };
 const DOLE = ['psani', 'postavy', 'osnova', 'napady', 'vice'];
 function kresliNav() {
   const b = kniha();
@@ -1273,7 +1286,7 @@ const AKCE = {
   vzorek: d => { const s = { id: uid(), q: d.q, text: '' }; S.voice.samples.push(s); zmena(); kresli(); V.querySelector(`[data-b="vz.${s.id}.text"]`).focus(); },
   'smaz-vzorek': async d => { const s = S.voice.samples.find(x => x.id === d.id); if (s.text.trim() && !await potvrd('Smazat ukázku?', 'AI z ní přestane vycházet.', 'Smazat')) return; S.voice.samples = S.voice.samples.filter(x => x !== s); zmena(); kresli(); },
   async rozbor() { if (maHlas() < 100) return hlas('Na rozbor je potřeba aspoň 100 slov ukázek.'); const r = await ai(PROMPTY.rozborHlasu(S.voice), { popis: 'Poslouchám, jak mluvíš' }); if (r) { S.voice.profile = r; zmena(); kresli(); } },
-  async zkouska() { const r = await ai(PROMPTY.zkouskaHlasu(S.voice, document.getElementById('tema').value), { popis: 'Zkouším psát jako ty', psat: true }); if (r) { zkouska = r; if (T === 'hlas') kresli(); } },
+  async zkouska() { const r = await ai(PROMPTY.zkouskaHlasu(S.voice, document.getElementById('tema').value), { popis: 'Zkouším psát jako ty', psat: true, json: true }); if (r && txt(r.a) && txt(r.b)) { zkouska = r; if (T === 'hlas') kresli(); } },
   docx: () => stahni(jmenoSouboru(kniha().title) + '.docx', docx(kniha())),
   txt: () => { const b = kniha(); stahni(jmenoSouboru(b.title) + '.txt', new Blob([b.title + '\n\n' + b.chapters.filter(c => c.text.trim()).map(c => nazev(b, c) + '\n\n' + c.text).join('\n\n\n')], { type: 'text/plain;charset=utf-8' })); },
   zaloha: () => stahni(`zaloha-knihy-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify(proZalohu(S), null, 1)], { type: 'application/json' })),
@@ -1291,6 +1304,7 @@ document.addEventListener('input', ev => {
   if (!c) return;
   const [o, k, r] = cil(c);
   if (!o) return;
+  if (r === 'hl' && PROFIL.includes(k)) zalohaProfilu('ruční úprava', true);
   o[k] = t.type === 'checkbox' ? t.checked : r === 'cu' ? (t.value === '' ? '' : Math.max(0, Math.min(10, Math.round(+t.value) || 0))) : k === 'target' ? parseInt(t.value.replace(/\D/g, ''), 10) || 0 : ['ghToken', 'claudeKey', 'geminiKey', 'ghRepo'].includes(k) ? t.value.trim() : t.value;
   if (t.tagName === 'TEXTAREA') vyska(t);
   if (c === 'ch.text') { document.getElementById('pocty').textContent = pocty(t.value); }
@@ -1349,8 +1363,8 @@ const POLE_SCENY = [['pov', 'Čí pohled'], ['where', 'Kde'], ['when', 'Kdy'], [
 
 const ROLE = {
   spoluautor: ['Spoluautorka', 'Rozvíjíš nápady, hledáš jiná řešení a pomáháš z tvůrčího bloku. Nabízíš různé cesty, nerozhoduješ za ni.'],
-  dramaturg: ['Dramaturg', 'Díváš se na stavbu: tempo, napětí, k čemu která scéna je, konflikty a návaznost linek.'],
-  psycholog: ['Psycholog postav', 'Posuzuješ, jestli je chování, motivace a vývoj vztahů uvěřitelný. Nedáváš postavám diagnózy a nepoučuješ stereotypy. Rozlišuješ přitažlivost, blízkost, důvěru, zamilovanost, lásku, idealizaci, závislost a potřebu uznání.'],
+  dramaturg: ['Dramaturg', 'Díváš se na stavbu: uvěřitelnost, motivace, návaznost rozhodnutí, vývoj vztahů, význam vnitřního děje, tempo, konflikty a konec. Pomalé tempo, klidná kapitola, nevyřešený konflikt ani chybějící růst postavy nejsou samy o sobě chyba.'],
+  psycholog: ['Psycholog postav', 'Posuzuješ, jestli je chování, motivace a vývoj vztahů uvěřitelný. Vycházíš z toho, co postava v rukopisu dělá, a odlišuješ pozorování, výklad a domněnku. Nedáváš jí diagnózy, traumata ani nálepky, počítáš s víc příčinami a nabízíš i jiný možný výklad. Vysvětlit chování neznamená ho omluvit. Rozlišuješ přitažlivost, blízkost, důvěru, zamilovanost, lásku, idealizaci, závislost a potřebu uznání.'],
   beta: ['Beta čtenářka', 'Jsi běžná čtenářka. Popisuješ, co jsi cítila, co čekáš, kde ses ztratila a kde ses nudila.'],
   romantika: ['Čtenářka romancí', 'Miluješ milostné romány a máš jich načtené stovky. Poznáš, kdy se dvojice sbližuje doopravdy a kdy jen proto, že to děj potřebuje.'],
   skeptik: ['Skeptický čtenář', 'Knihu jsi dostal a moc se ti do ní nechtělo. Nevěříš náhodám, vyčteš každou nelogičnost a řekneš, kde bys knihu odložil.'],
@@ -1544,19 +1558,37 @@ function upravyKapitol() { // odstavce, které po AI sama přepsala
   }
   return out.slice(-30);
 }
+const PROFIL = ['rules', 'philosophy', 'drama', 'banned'];
+const JISTOTA = { potvrzeno: 'řekla jsem to já', opakovane: 'pozorováno opakovaně', jednou: 'pozorováno jednou', hypoteza: 'domněnka AI' };
+function zalohaProfilu(proc, rucne) { // stav před změnou; psaní v jednom sezení je jedna položka
+  const v = S.voice, h = v.historie[0];
+  if (rucne && h && h.proc === proc && Date.now() - h.at < 18e5) return;
+  if (![...PROFIL.map(k => v[k]), ...v.examples.map(x => x.good), ...v.zjisteni.map(x => x.text)].some(x => x.trim())) return;
+  v.historie.unshift({ at: Date.now(), proc, data: JSON.parse(JSON.stringify({ ...Object.fromEntries(PROFIL.map(k => [k, v[k]])), examples: v.examples, zjisteni: v.zjisteni, tech: v.tech })) });
+  v.historie.length = Math.min(v.historie.length, 20);
+}
+const profilText = d => [['JAZYK', d.rules], ['FILOZOFIE', d.philosophy], ['DRAMATURGIE', d.drama], ['VYHÝBAT SE', d.banned], ['ZJIŠTĚNÍ', d.zjisteni.filter(x => x.stav === 'ano').map(x => x.text).join('\n')], ['FORMULACE', d.examples.map(x => x.good).join('\n')]].map(([n, t]) => `${n}\n${(t || '').trim()}`).join('\n\n');
+const opsane = t => S.voice.examples.flatMap(x => x.good.split(/(?<=[.!?…])\s+/)).filter(x => slova(x).length >= 6 && t.includes(x.replace(/^[„“"]|[“”"]$/g, '')));
+const datum = x => new Date(x).toLocaleDateString('cs-CZ');
 function profilHtml(v) {
-  const n = v.reakce.length + upravyKapitol().length;
-  return `<section class="sek"><h2>Autorský profil</h2><p class="s">Pravidla, která si určuješ ty. AI je čte před každým psaním, opravou i radou.</p><div class="lista"><button class="b" data-a="profil-nahraj">Nahrát ze souboru</button>${v.rules.trim() || v.examples.length ? '<button class="b" data-a="profil-stahni">Stáhnout</button>' : ''}<input type="file" id="profil" accept=".json,.txt,.md" hidden></div>
-${area('hl.rules', 'Jak chci, aby moje texty zněly')}${area('hl.banned', 'Čemu se vyhýbat', 'Slova, obraty a manýry, každé na nový řádek.', 'pousmála se')}
-<details><summary>Schválené formulace (${v.examples.length})</summary><div class="in"><p class="s">Ukazují směr. Do textu se nekopírují.</p>${v.examples.map(x => `<div class="nalez"><label class="p">Takhle ano<textarea data-b="vf.${x.id}.good">${e(x.good)}</textarea></label><label class="p">Takhle ne<textarea data-b="vf.${x.id}.bad" placeholder="Nemusí být">${e(x.bad)}</textarea></label><div><button class="b t zle" data-a="smaz-vzor" data-id="${x.id}">Smazat</button></div></div>`).join('')}<div><button class="b" data-a="novy-vzor">Přidat formulaci</button></div></div></details></section>
-<section class="sek"><h2>Učení z tvých úprav</h2><p class="s">Aplikace si pamatuje, co jsi odmítla a co jsi po AI přepsala. Profil se změní, jen když návrh schválíš.</p><p>${n ? `Zaznamenaných reakcí: ${n}.` : 'Zatím nic. Začne to po prvních úpravách.'}</p><div class="lista"><button class="b" data-ai data-a="uceni"${n < 4 ? ' disabled data-malo' : ''}>Navrhnout doplnění profilu</button>${v.reakce.length ? '<button class="b t zle" data-a="uceni-smaz">Zapomenout reakce</button>' : ''}</div></section>`;
+  const n = v.reakce.length + upravyKapitol().length, b = kniha(), z = v.zjisteni.filter(x => x.stav === 'ano');
+  return `<section class="sek"><h2>Pravidla</h2><p class="s">AI je čte před každým psaním, opravou i posudkem. Bez tebe se nezmění. Odchylky pro jednu knihu zapiš v Osnově do Kostry příběhu, hlas postavy do její karty.</p><div class="lista"><button class="b" data-a="profil-nahraj">Nahrát ze souboru</button>${PROFIL.some(k => v[k].trim()) || v.examples.length ? '<button class="b" data-a="profil-stahni">Stáhnout</button>' : ''}<input type="file" id="profil" accept=".json,.txt,.md" hidden></div>
+${[['rules', 'Jazyk a styl', 'Slova, věty, metafory, humor, introspekce, dialogy.'], ['philosophy', 'Filozofie', 'Jak se dívám na lidi, vztahy, morálku a štěstí.'], ['drama', 'Dramaturgie', 'Tempo, konflikty, vývoj postav, pohledy, konce.'], ['banned', 'Čemu se vyhýbat', 'Každé na nový řádek.']].map(([k, l, h]) => `<details><summary>${l}${v[k].trim() ? '' : ' <span class="s">prázdné</span>'}</summary><div class="in">${area('hl.' + k, l, h)}</div></details>`).join('')}
+<details><summary>Schválené formulace (${v.examples.length})</summary><div class="in"><p class="s">Ukazují směr. Do textu se nekopírují.</p>${v.examples.map(x => `<div class="nalez"><label class="p">Takhle ano<textarea data-b="vf.${x.id}.good">${e(x.good)}</textarea></label><label class="p">Takhle ne<textarea data-b="vf.${x.id}.bad" placeholder="Nemusí být">${e(x.bad)}</textarea></label><div><button class="b t zle" data-a="smaz-vzor" data-id="${x.id}">Smazat</button></div></div>`).join('')}<div><button class="b" data-a="novy-vzor">Přidat formulaci</button></div></div></details>
+<details><summary>Zjištění o mém stylu (${z.length})</summary><div class="in"><p class="s">Jednotlivá pravidla s tím, odkud se vzala a kde platí.</p>${z.map(x => `<div class="nalez"><textarea data-b="zj.${x.id}.text" aria-label="Zjištění">${e(x.text)}</textarea><p class="s">${datum(x.at)}, ${JISTOTA[x.jistota] || ''}${x.zdroj ? `. ${e(x.zdroj)}` : ''}</p>${inp(`zj.${x.id}.vyjimka`, 'Výjimka')}${sel(`zj.${x.id}.plati`, 'Platí', [['', 'Všude'], [b.id, `Jen v knize ${b.title}`], ...b.characters.filter(c => c.name).map(c => ['p' + c.id, `Jen pro postavu ${c.name}`]), ...(x.plati && x.plati !== b.id && !b.characters.some(c => 'p' + c.id === x.plati) ? [[x.plati, 'V jiné knize']] : [])])}<div><button class="b t zle" data-a="smaz-zj" data-id="${x.id}">Smazat</button></div></div>`).join('')}<div><button class="b" data-a="nove-zj">Přidat vlastní</button></div></div></details>
+${v.historie.length ? `<details><summary>Historie změn (${v.historie.length})</summary><ul class="radky in">${v.historie.map((h, i) => `<li class="lista mezi"><span>${new Date(h.at).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}<br><span class="s">stav před: ${e(h.proc)}</span></span><button class="b" data-a="profil-hist" data-n="${i}">Porovnat</button></li>`).join('')}</ul></details>` : ''}</section>
+<section class="sek"><h2>Učení z tvých úprav</h2><p class="s">Aplikace si pamatuje, co jsi odmítla a co jsi po AI přepsala.</p><p>${n ? `Zaznamenaných reakcí: ${n}.` : 'Zatím nic. Začne to po prvních úpravách.'}</p><div class="lista"><button class="b" data-ai data-a="uceni"${n < 4 ? ' disabled data-malo' : ''}>Navrhnout zjištění</button>${v.reakce.length ? '<button class="b t zle" data-a="uceni-smaz">Zapomenout reakce</button>' : ''}</div>
+${v.reakce.length ? `<details><summary>Co jsem odmítla a přepsala (${v.reakce.length})</summary><ul class="radky in">${v.reakce.map(r => `<li><p><del>${e(r.navrh)}</del></p><p><ins>${e(r.vysledek)}</ins></p><p class="s">${r.typ === 'odmítla' ? 'Nechala jsem původní' : 'Přepsala jsem'}</p></li>`).join('')}</ul></details>` : ''}</section>`;
 }
 async function nactiProfil(f) {
   const t = await f.text(), v = S.voice;
-  if (!/\.json$/i.test(f.name)) { if (!t.trim()) throw new Error('prázdné'); const q = v.rules.trim() ? await okno({ nadpis: 'Co s textem ze souboru?', telo: '<p>Autorský profil už máš vyplněný.</p>', akce: [['pridat', 'Doplnit na konec', 'hl'], ['nahradit', 'Nahradit celý profil'], ['', 'Zrušit', 't']] }) : 'nahradit'; if (!q) return; v.rules = q === 'pridat' ? `${v.rules.trim()}\n\n${t.trim()}` : t.trim(); } else {
+  if (!/\.json$/i.test(f.name)) { if (!t.trim()) throw new Error('prázdné'); const q = PROFIL.some(k => k !== 'banned' && v[k].trim()) ? await okno({ nadpis: 'Co s textem ze souboru?', telo: '<p>Pravidla už máš vyplněná. Text půjde do části Jazyk a styl.</p>', akce: [['pridat', 'Doplnit na konec', 'hl'], ['nahradit', 'Nahradit tuhle část'], ['', 'Zrušit', 't']] }) : 'nahradit'; if (!q) return; zalohaProfilu('nahrání souboru'); v.rules = q === 'pridat' ? `${v.rules.trim()}\n\n${t.trim()}` : t.trim(); } else {
     const o = JSON.parse(t); if (o.format !== 'mezi-radky-profil') throw new Error('jiný soubor');
-    if (v.rules.trim() && !await potvrd('Nahradit autorský profil?', 'Pravidla se přepíšou, formulace a věci k vyhýbání se doplní. Tvoje vlastní texty zůstanou.', 'Nahradit')) return;
-    v.rules = txt(o.rules);
+    if (v.rules.trim() && !await potvrd('Nahradit autorský profil?', 'Pravidla se přepíšou, formulace, ukázky a věci k vyhýbání se doplní. Současný stav najdeš v Historii změn.', 'Nahradit')) return;
+    zalohaProfilu('nahrání souboru');
+    v.rules = txt(o.rules); v.philosophy = txt(o.philosophy); v.drama = txt(o.drama);
+    for (const x of seznam(o.samples)) if (txt(x && x.text) && !v.samples.some(y => y.text.trim() === x.text.trim())) v.samples.push({ id: uid(), q: txt(x.q), text: x.text });
+    for (const x of seznam(o.zjisteni)) if (txt(x && x.text) && !v.zjisteni.some(y => y.text === x.text)) v.zjisteni.push({ id: uid(), text: x.text, zdroj: txt(x.zdroj), jistota: JISTOTA[x.jistota] ? x.jistota : 'potvrzeno', vyjimka: txt(x.vyjimka), plati: '', stav: 'ano', at: +x.at || Date.now() });
     const mam = new Set(v.banned.split('\n').map(x => x.trim().toLowerCase()));
     v.banned = [v.banned.trim(), ...txt(o.banned).split('\n').filter(x => x.trim() && !mam.has(x.trim().toLowerCase()))].filter(Boolean).join('\n');
     for (const x of seznam(o.examples)) if (txt(x && x.good) && !v.examples.some(y => y.good === x.good)) v.examples.push({ id: uid(), good: x.good, bad: txt(x.bad) });
@@ -1611,7 +1643,7 @@ function krivkaSvg(b, kde) {
   return `<svg class="krivka" viewBox="0 0 600 215" role="group" aria-label="${KRIVKY[kde]} po kapitolách">${[0, 5, 10].map(v => `<line x1="34" x2="590" y1="${Y(v)}" y2="${Y(v)}"/><text x="26" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('')}<polyline points="${body.map(([, i, v]) => `${X(i)},${Y(v)}`).join(' ')}"/>${body.map(([c, i, v]) => `<g tabindex="0" role="button" data-a="otevri-kap" data-id="${c.id}" aria-label="${e(nazev(b, c))}: ${v}. Otevřít."><circle cx="${X(i)}" cy="${Y(v)}" r="16" class="dotyk"/><circle cx="${X(i)}" cy="${Y(v)}" r="6"/><title>${e(nazev(b, c))}: ${v}</title></g>${n <= 14 || i % Math.ceil(n / 14) === 0 ? `<text x="${X(i)}" y="205" text-anchor="middle">${i + 1}</text>` : ''}`).join('')}</svg>`;
 }
 
-const MENU = { hlas: 'Jak mluvíš a co si půjčit od autorů', vztahy: 'Kdo ke komu co cítí a co tají, kapitolu po kapitole', linky: 'Hlavní a vedlejší linky a kde se objevují', svet: 'Místa, pravidla a rozhodnutí, která platí', krivky: 'Napětí, blízkost, humor a další po kapitolách', studio: 'Rozhovor s dramaturgem, kritikem, koučkou a dalšími', rada: 'Víc nezávislých posudků a jejich souhrn', kdyby: 'Zkoušení jiných verzí děje mimo rukopis', vydani: 'Stažení knihy, anotace, dopis nakladatelství', nastaveni: 'AI, vzhled, záloha, knihy' };
+const MENU = { hlas: 'Tvoje texty, pravidla a co se o tvém stylu ví', vztahy: 'Kdo ke komu co cítí a co tají, kapitolu po kapitole', linky: 'Hlavní a vedlejší linky a kde se objevují', svet: 'Místa, pravidla a rozhodnutí, která platí', krivky: 'Napětí, blízkost, humor a další po kapitolách', studio: 'Rozhovor s dramaturgem, kritikem, koučkou a dalšími', rada: 'Víc nezávislých posudků a jejich souhrn', kdyby: 'Zkoušení jiných verzí děje mimo rukopis', vydani: 'Stažení knihy, anotace, dopis nakladatelství', nastaveni: 'AI, vzhled, záloha, knihy' };
 
 Object.assign(OBR, {
   vice: () => `<div class="sloup"><h1>Více</h1><article class="list"><ul class="radky">${Object.entries(MENU).map(([k, p]) => `<li><button class="karta-btn" data-a="jdi" data-t="${k}"><b>${TITULY[k]}</b><br><span class="s">${p}</span></button></li>`).join('')}</ul></article></div>`,
@@ -1781,17 +1813,30 @@ Object.assign(AKCE, {
   'napad-kap': d => novaKap({ brief: kniha().notes.find(n => n.id === d.id).text }),
   'smaz-napad': async d => { if (await potvrd('Smazat nápad?', 'Nepůjde to vrátit.', 'Smazat')) smaz('notes', d.id); },
   'profil-nahraj': () => document.getElementById('profil').click(),
-  'profil-stahni': () => { const v = S.voice; stahni('autorsky-profil.json', new Blob([JSON.stringify({ format: 'mezi-radky-profil', rules: v.rules, banned: v.banned, examples: v.examples.map(({ good, bad }) => ({ good, bad })), tech: v.tech }, null, 1)], { type: 'application/json' })); },
+  'profil-stahni': () => { const v = S.voice; stahni('autorsky-profil.json', new Blob([JSON.stringify({ format: 'mezi-radky-profil', rules: v.rules, philosophy: v.philosophy, drama: v.drama, banned: v.banned, samples: v.samples.map(({ q, text }) => ({ q, text })), zjisteni: v.zjisteni.filter(x => x.stav === 'ano' && !x.plati).map(({ id, stav, plati, ...x }) => x), examples: v.examples.map(({ good, bad }) => ({ good, bad })), tech: v.tech }, null, 1)], { type: 'application/json' })); },
+  'vyber-verzi': d => {
+    const z = zkouska; zkouska = null;
+    if (d.q) { const dr = z[d.q === 'a' ? 'b' : 'a']; zalohaProfilu('výběr verze'); S.voice.examples.push({ id: uid(), good: z[d.q], bad: '' }); reakce('odmítla', dr, z[d.q]); hlas('Uloženo. Vybraná verze je mezi schválenými formulacemi.'); } else hlas('Dobře, ani jedna se neuloží. Přidej víc vlastních textů, ty pomůžou nejvíc.', 6000);
+    zmena(); kresli();
+  },
+  'profil-hist': async d => {
+    const v = S.voice, h = v.historie[+d.n];
+    if (await okno({ nadpis: 'Co se od té doby změnilo', telo: `<p class="s"><del>Přeškrtnuté</del> platilo tehdy, <ins>podtržené</ins> platí teď.</p><div class="rozdil">${rozdil(profilText(h.data), profilText(v))}</div>`, akce: [['vratit', 'Vrátit tehdejší profil'], ['', 'Zavřít', 't']] }) !== 'vratit') return;
+    const data = JSON.parse(JSON.stringify(h.data)); zalohaProfilu('návrat ke starší verzi'); Object.assign(v, data); zmena(); kresli(); hlas('Starší profil je zpátky.');
+  },
+  'nove-zj': () => { S.voice.zjisteni.push({ id: uid(), text: '', zdroj: '', jistota: 'potvrzeno', vyjimka: '', plati: '', stav: 'ano', at: Date.now() }); zmena(); kresli(); },
+  'smaz-zj': d => { zalohaProfilu('smazání zjištění'); S.voice.zjisteni = S.voice.zjisteni.filter(x => x.id !== d.id); zmena(); kresli(); },
   'novy-vzor': () => { S.voice.examples.push({ id: uid(), good: '', bad: '' }); zmena(); kresli(); },
-  'smaz-vzor': d => { S.voice.examples = S.voice.examples.filter(x => x.id !== d.id); zmena(); kresli(); },
+  'smaz-vzor': d => { zalohaProfilu('smazání formulace'); S.voice.examples = S.voice.examples.filter(x => x.id !== d.id); zmena(); kresli(); },
   'uceni-smaz': async () => { if (await potvrd('Zapomenout reakce?', 'Autorský profil zůstane, jak je.', 'Zapomenout')) { S.voice.reakce = []; zmena(); kresli(); } },
   async uceni() {
     const v = S.voice, r = await ai(PROMPTY.uceni(v, [...v.reakce, ...upravyKapitol()]), { popis: 'Hledám, co se v tvých úpravách opakuje', json: true });
     if (!r) return;
-    const z = seznam(r.changes).filter(x => x && txt(x.text).trim()), KAM = { profil: 'Do profilu', vyhybat: 'Čemu se vyhýbat', vzor: 'Schválená formulace' };
+    const z = seznam(r.changes).filter(x => x && txt(x.text).trim()), KAM = { profil: 'Zjištění', vyhybat: 'Čemu se vyhýbat', vzor: 'Schválená formulace' };
     if (!z.length) return hlas('Nic se zatím neopakuje dost na to, aby z toho bylo pravidlo.', 7000);
-    if (await okno({ nadpis: 'Návrh na doplnění profilu', telo: z.map((x, i) => `<div class="zmena"><label class="zas"><input type="checkbox" id="uc${i}"><span>${KAM[x.where] || KAM.profil}<br><span class="s">${e(txt(x.why))}</span></span></label><textarea id="ut${i}" aria-label="Znění">${e(txt(x.text))}</textarea></div>`).join(''), akce: [['ano', 'Schválit zaškrtnuté', 'hl'], ['', 'Nic neměnit', 't']] }) !== 'ano') return;
-    z.forEach((x, i) => { const t = document.getElementById('ut' + i).value.trim(); if (!t || !document.getElementById('uc' + i).checked) return; if (x.where === 'vyhybat') v.banned = `${v.banned.trim()}\n${t}`.trim(); else if (x.where === 'vzor') v.examples.push({ id: uid(), good: t, bad: '' }); else v.rules = `${v.rules.trim()}\n- ${t}`.trim(); });
+    if (await okno({ nadpis: 'Návrh na doplnění profilu', telo: '<p class="s">Co nezaškrtneš, to AI znovu nenavrhne.</p>' + z.map((x, i) => `<div class="zmena"><label class="zas"><input type="checkbox" id="uc${i}"><span>${KAM[x.where] || KAM.profil}, ${JISTOTA[x.certainty] || JISTOTA.hypoteza}<br><span class="s">${e(txt(x.why))}</span></span></label><textarea id="ut${i}" aria-label="Znění">${e(txt(x.text))}</textarea></div>`).join(''), akce: [['ano', 'Schválit zaškrtnuté', 'hl'], ['', 'Nic neměnit', 't']] }) !== 'ano') return;
+    zalohaProfilu('schválení zjištění');
+    z.forEach((x, i) => { const t = document.getElementById('ut' + i).value.trim(), ano = document.getElementById('uc' + i).checked; if (!t) return; if (!ano) { v.zjisteni.push({ id: uid(), text: t, stav: 'ne', at: Date.now(), zdroj: '', jistota: 'hypoteza', vyjimka: '', plati: '' }); return; } if (x.where === 'vyhybat') v.banned = `${v.banned.trim()}\n${t}`.trim(); else if (x.where === 'vzor') v.examples.push({ id: uid(), good: t, bad: '' }); else v.zjisteni.push({ id: uid(), text: t, zdroj: txt(x.why), jistota: JISTOTA[x.certainty] ? x.certainty : 'hypoteza', vyjimka: txt(x.except), plati: '', stav: 'ano', at: Date.now() }); });
     zmena(); kresli(); hlas('Profil je doplněný.');
   },
   'smaz-pozn': d => { kap().notes.splice(+d.n, 1); zmena(); kresli(); },

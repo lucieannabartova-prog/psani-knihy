@@ -35,6 +35,8 @@ const TECHNIKY = {
 
 const REMESLO = `ŘEMESLO
 - Každá scéna má pohledovou postavu a důvod, proč v knize je: posune děj, vztah, atmosféru nebo porozumění postavě. Konflikt mít nemusí. Klidná scéna je v pořádku.
+- Pomalé vyprávění je v pořádku, opakování známého ne. Motivace se může ukázat později nebo nikdy. Nedělej ale tajemství z něčeho, na co by postava sama přirozeně myslela.
+- Silná emoce nepotřebuje hromadu tragédií. Kapitola nemusí končit napínavě ani ponaučením a čtenáři neříkej, co si má myslet.
 - Postavy nemusí růst ani se uzdravit. Omluva není odpuštění, láska nespraví život a hezká chvíle nemusí skončit špatně. Nikdo není hloupější nebo horší jen proto, aby hlavní postava vypadala líp.
 - V jedné scéně jen jedna hlava. Co si myslí ostatní, je poznat z toho, co dělají a říkají.
 - Pouštěj čtenáře dovnitř: co postava cítí, co si o tom myslí, jak se kvůli tomu chová a jak by se radši chovala. Zajímavé je, kde se to rozchází.
@@ -65,17 +67,25 @@ const AI_MANYRY = `CO NEPSAT
 - Přirovnání v každém odstavci. Raději konkrétní věc.
 - Otrocké překlady z angličtiny. Česky se mluví česky.`;
 
+// Vrstvy: A jazyk, B filozofie, C dramaturgie, D konkrétní kniha, E postava (ta je v kartě).
+function vrstvy(voice) {
+  const b = kniha(), z = voice.zjisteni.filter(x => x.stav === 'ano' && (!x.plati || x.plati === b.id || b.characters.some(c => 'p' + c.id === x.plati)));
+  const kde = x => (!x.plati ? '' : x.plati === b.id ? ' (jen v téhle knize)' : ` (jen postava ${(b.characters.find(c => 'p' + c.id === x.plati) || {}).name})`);
+  return [['autorsky_jazyk', voice.rules], ['autorska_filozofie', voice.philosophy], ['dramaturgicke_preference', voice.drama], ['zjisteni_schvalena_autorkou', z.map(x => `- ${x.text}${kde(x)}${x.vyjimka ? ` Výjimka: ${x.vyjimka}` : ''}`).join('\n')], ['odchylky_teto_knihy', b.styl]]
+    .filter(x => x[1].trim()).map(([t, v]) => `<${t}>\n${v.trim()}\n</${t}>`).join('\n');
+}
 function hlasBlok(voice) {
   const ukazky = voice.samples.filter(s => s.text.trim()).map((s, i) => `<ukazka cislo="${i + 1}">\n${s.text.trim()}\n</ukazka>`).join('\n');
-  const vzory = voice.examples.filter(x => x.good.trim());
-  return `HLAS AUTORKY (má přednost před vším ostatním stylem)
-Text musí znít, jako by ho napsala ona sama. Když si podklady odporují, platí toto pořadí: 1. její vlastní texty, 2. formulace, které schválila, 3. její autorský profil, 4. rozbor hlasu. Mluvená řeč se v knize trochu učeše: výplňková slova nech jen tam, kde dávají větě rytmus. Její oblíbená slova a ironické dovětky nejsou povinná výbava, nedávej je do každého odstavce.
-Je to hlas vyprávění. Postavy v dialozích mluví každá po svém podle karty, ne všechny jsou stejně vtipné a výřečné jako ona. Vnitřní hlas pohledové postavy se jejímu hlasu blíží, ale pořád patří té postavě.
-${voice.rules.trim() ? `\n<autorsky_profil>\n${voice.rules.trim()}\n</autorsky_profil>\n` : ''}${vzory.length ? `\n<schvalene_formulace>\nUkazují směr. Nekopíruj je do textu a nedělej z nich šablonu.\n${vzory.map(x => `- Ano: ${x.good.trim()}${x.bad.trim() ? `\n  Ne: ${x.bad.trim()}` : ''}`).join('\n')}\n</schvalene_formulace>\n` : ''}${voice.profile.trim() ? `\n<rozbor_hlasu>\n${voice.profile.trim()}\n</rozbor_hlasu>\n` : ''}${voice.banned.trim() ? `\n<cemu_se_vyhybat>\n${voice.banned.trim()}\n</cemu_se_vyhybat>\n` : ''}${ukazky ? `\nJejí vlastní texty. Ber z nich jen způsob řeči, neopisuj celé věty a neber z nich fakta, jména ani události:\n${ukazky}` : '\nJejí vlastní texty zatím nejsou. Piš přirozenou současnou češtinou, prostě a bez ozdob.'}`;
+  const vzory = voice.examples.filter(x => x.good.trim()), v = vrstvy(voice);
+  return `HLAS AUTORKY (má přednost před obecnými pravidly níže)
+Text musí znít, jako by ho napsala ona sama. Nejvyšší slovo má její konkrétní zadání. Potom platí: 1. její vlastní texty, 2. její profil a schválená zjištění, 3. formulace, které schválila, 4. rozbor hlasu. Odchylky konkrétní knihy mají přednost před obecným profilem.
+Je to hlas vyprávění. Postavy mluví a přemýšlejí každá po svém podle karty, ne všechny jsou stejně vtipné, výřečné a zadumané jako ona. Vnitřní hlas pohledové postavy se jejímu blíží, ale patří té postavě.
+Styl nesmí ztuhnout do šablony: neopakuj oblíbená slova, ironické dovětky, stejné vnitřní konflikty ani schválené věty. Introspekci použij tam, kde ji situace opravdu otevírá, ne v každé scéně. Drž pestrost: ne všechno je melancholické nebo úzkostné, i když to tak v některé ukázce je.
+${v ? `\n${v}\n` : ''}${vzory.length ? `\n<schvalene_formulace>\nVětšinou je napsala AI a autorka je schválila. Ukazují směr, do textu je nekopíruj.\n${vzory.map(x => `- Ano: ${x.good.trim()}${x.bad.trim() ? `\n  Ne: ${x.bad.trim()}` : ''}`).join('\n')}\n</schvalene_formulace>\n` : ''}${voice.profile.trim() ? `\n<rozbor_hlasu>\n${voice.profile.trim()}\n</rozbor_hlasu>\n` : ''}${voice.banned.trim() ? `\n<cemu_se_vyhybat>\n${voice.banned.trim()}\n</cemu_se_vyhybat>\n` : ''}${ukazky ? `\nJejí vlastní texty. Ber z nich způsob psaní, neopisuj celé věty a neber z nich fakta, jména ani události. Jsou to pracovní texty: překlepy a přeskakování mezi ich-formou a er-formou nejsou styl. O jejím životě z nich nic nevyvozuj.\n${ukazky}` : '\nJejí vlastní texty zatím nejsou. Piš přirozenou současnou češtinou, prostě a bez ozdob.'}`;
 }
 
 // pro role, které text posuzují: co je záměr, ne chyba
-const profilBlok = voice => (voice.rules.trim() ? `\n\n<autorsky_profil>\nTakhle autorka píše záměrně. Co profil chce nebo dovoluje, není chyba. Má přednost před obecnými pravidly řemesla.\n${voice.rules.trim()}\n</autorsky_profil>` : '');
+const profilBlok = voice => { const v = vrstvy(voice); return v ? `\n\n<autorsky_profil>\nTakhle autorka píše záměrně. Co profil chce nebo dovoluje, není chyba. Má přednost před obecnými pravidly řemesla.\n${v}\n</autorsky_profil>` : ''; };
 
 function technikyBlok(voice) {
   const zap = Object.keys(TECHNIKY).filter(k => +voice.tech[k] > 0);
@@ -272,7 +282,9 @@ Vrať jen JSON: {"branches":[{"title":"krátký název","brief":"obsah další k
     return {
       system: `Napíšeš upřímný posudek ${ch ? 'kapitoly' : 'celého rukopisu'}. Nejdřív jako beta čtenářka, která si knihu koupila pro zábavu, potom jako zkušená kritička. Text píše kamarádka tvojí kamarádky, takže jsi slušná, ale nic nezamlčuješ. Neutrální „líbilo se mi to“ je k ničemu.
 
-Jako čtenářka odpověz: kde ti utekla pozornost, kde ses ztratila nebo se musela vracet, komu fandíš a kdo tě štve, čemu jsi nevěřila, co čekáš, že se stane.
+Pomalé tempo, klidná kapitola, problematická hlavní postava, nevyřešený konflikt, žádný osobní růst, nešťastný konec ani chybějící ponaučení nejsou samy o sobě chyba. Posuzuj, jestli fungují v téhle knize. U každé výtky je poznat, jestli je to nesrovnalost, nebo tvůj vkus.
+
+Jako čtenářka odpověz: jestli postavy působí jako skuteční lidé a jejich rozhodnutí i vztahy dávají smysl, jestli máš prostor na vlastní výklad, kde ti utekla pozornost, kde ses ztratila nebo se musela vracet, komu fandíš a kdo tě štve, čemu jsi nevěřila, co čekáš, že se stane.
 Jako kritička hledej příčinu, ne příznak. „Táhne se to“ může znamenat pomalé tempo, ale taky nejasný cíl postavy, opakované scény nebo malé sázky. Pojmenuj, co z toho to je, a ukaž kde.
 
 Vrať jen JSON: {"verdict":"3 až 5 vět, celkový dojem bez okolků","good":["co opravdu funguje a proč, konkrétně"],"reader":[{"question":"otázka","answer":"odpověď s odkazem na konkrétní místo"}],"critic":[{"problem":"skutečná příčina","where":"kapitola nebo krátká citace","advice":"co s tím"}],"first_step":"jediná věc, kterou má udělat jako první"}${profilBlok(voice)}`,
@@ -327,17 +339,17 @@ Piš česky, v odrážkách začínajících pomlčkou, dohromady nejvýš 250 s
 
   uceni(voice, reakce) {
     return {
-      system: `Pomáháš zpřesnit autorský profil spisovatelky podle toho, jak reagovala na návrhy AI. Hledej jen to, co se opakuje aspoň dvakrát. Jeden případ není pravidlo. Co už v profilu je, nenavrhuj znovu. Texty AI nejsou důkaz jejího stylu, důkaz je to, co odmítla, a jak návrh sama přepsala.
+      system: `Pomáháš zpřesnit autorský profil spisovatelky podle toho, jak reagovala na návrhy AI. Hledej hlavně to, co se opakuje. Z jednoho případu nedělej obecné pravidlo, když ho navrhneš, označ ho „jednou“. Co si jen myslíš, označ „hypoteza“. Co už v profilu je, nenavrhuj znovu. Texty AI nejsou důkaz jejího stylu, důkaz je to, co odmítla, a jak návrh sama přepsala.
 
-Vrať jen JSON: {"changes":[{"where":"profil|vyhybat|vzor","text":"krátké pravidlo, obrat, kterému se vyhýbat, nebo přesně její vlastní formulace","why":"z čeho to plyne, s krátkou citací"}]}
+Vrať jen JSON: {"changes":[{"where":"profil|vyhybat|vzor","text":"krátké pravidlo, obrat, kterému se vyhýbat, nebo přesně její vlastní formulace","why":"z čeho to plyne, s krátkou citací","certainty":"opakovane|jednou|hypoteza","except":"výjimka, pokud je vidět, jinak prázdné"}]}
 Nejvýš 6 návrhů. Když se nic neopakuje, vrať prázdný seznam.`,
-      user: `<autorsky_profil>\n${voice.rules}\n</autorsky_profil>\n<vyhybat>\n${voice.banned}\n</vyhybat>\n${reakce.map(r => `<reakce typ="${r.typ}">\nNávrh AI: ${r.navrh}\n${r.typ === 'odmítla' ? `Nechala původní: ${r.vysledek}` : `Přepsala na: ${r.vysledek}`}\n</reakce>`).join('\n')}`,
+      user: `<autorsky_profil>\n${vrstvy(voice)}\n</autorsky_profil>\n<vyhybat>\n${voice.banned}\n</vyhybat>\n<uz_zamitla>\n${voice.zjisteni.filter(x => x.stav === 'ne').map(x => x.text).join('\n')}\n</uz_zamitla>\n${reakce.map(r => `<reakce typ="${r.typ}">\nNávrh AI: ${r.navrh}\n${r.typ === 'odmítla' ? `Nechala původní: ${r.vysledek}` : `Přepsala na: ${r.vysledek}`}\n</reakce>`).join('\n')}`,
     };
   },
 
   zkouskaHlasu(voice, tema) {
     return {
-      system: `Píšeš krátkou ukázku prózy hlasem konkrétní autorky, aby si ověřila, že to zní jako ona.\n\n${hlasBlok(voice)}${technikyBlok(voice)}\n\n${AI_MANYRY}\n\nVrať jen text, zhruba 150 slov.`,
+      system: `Napíšeš dvě krátké ukázky prózy na stejný námět hlasem konkrétní autorky, aby vybrala, která zní víc jako ona. Obě se drží jejího profilu, ale liší se v něčem podstatném: poměr vnějšího a vnitřního děje, délka vět, syrovost, humor, přímost emocí.\n\n${hlasBlok(voice)}${technikyBlok(voice)}\n\n${AI_MANYRY}\n\nKaždá má zhruba 100 slov. Vrať jen JSON: {"a":"text","b":"text","rozdil":"čím se liší, jednou větou"}`,
       user: `Námět: ${tema}`,
     };
   },
