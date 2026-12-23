@@ -17,7 +17,8 @@ Celá aplikace je v souboru `index.html`; `sw.js`, `manifest.webmanifest` a ikon
 - `src/rozsireni.js` – vztahy, svět, linky, křivky, studio, rada, Co kdyby, nápadník, vydání
 - `src/ochrana.js` – ukládání, verze, snímky, koš, spojení dvou zařízení, stav uložení
 - `server/` – nepovinný server, který drží klíč ke Claude mimo prohlížeč
-- `testy/ochrana.py` – zkoušky, že se text neztratí
+- `src/pamet.js` – paměť knihy: scény, kdo co ví, psychologie postav, dopady změn, vyhledávání
+- `testy/` – zkoušky, že se text neztratí a paměť knihy sedí
 - `src/app.js`, `src/app.css` – obrazovky a vzhled
 
 Po úpravě spusť `python3 sestav.py`, složí to nový `index.html`.

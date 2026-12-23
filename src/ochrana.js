@@ -199,7 +199,7 @@ function zKose(id) {
 // ---------- spojení dvou zařízení ----------
 const stejne = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 const jeObj = x => x && typeof x === 'object' && !Array.isArray(x);
-const TICHO = new Set(['rev', 'current', 'v', 'checked', 'draft', 'talkDraft', 'studioDraft', 'whatDraft', 'noteDraft', 'moment', 'navrh', 'ai', 'timeline', 'explained', 'states', 'scenes', 'curve', 'findings', 'branches', 'review', 'board']);
+const TICHO = new Set(['rev', 'current', 'v', 'checked', 'draft', 'talkDraft', 'studioDraft', 'whatDraft', 'noteDraft', 'moment', 'navrh', 'ai', 'timeline', 'explained', 'states', 'scenes', 'curve', 'findings', 'scenyStranou', 'rucne', 'navrhOsnovy', 'curveR', 'smazane', 'dopadCeka', 'inner', 'branches', 'review', 'board']);
 const POPISKY = { text: 'text kapitoly', brief: 'zadání', title: 'název', summary: 'shrnutí', rules: 'jazyk a styl', philosophy: 'filozofie', drama: 'dramaturgie', banned: 'čemu se vyhýbat', profile: 'rozbor hlasu', name: 'jméno', styl: 'odchylky knihy', premise: 'o čem to je' };
 function spojText(z, a, b) { // dvě úpravy na různých místech textu
   const Z = z.split('\n'), zmen = x => { const X = x.split('\n'); let p = 0, k = 0; while (p < Z.length && p < X.length && Z[p] === X[p]) p++; while (k < Z.length - p && k < X.length - p && Z[Z.length - 1 - k] === X[X.length - 1 - k]) k++; return { od: p, do: Z.length - k, s: X.slice(p, X.length - k) }; };
@@ -213,7 +213,7 @@ function spoj(z, a, b, kde, konf, set, klic) { // z = poslední společný stav,
   if (klic === 'versions') { const m = new Map(); for (const v of [...(a || []), ...(b || [])]) m.set(v.at + ':' + v.text.length, v); return [...m.values()].sort((x, y) => y.at - x.at); }
   if (klic === 'log') { const o = { ...b }; for (const k in a) o[k] = Math.max(a[k], o[k] || 0); return o; }
   if (['reakce', 'historie'].includes(klic)) { const m = new Map([...a, ...b].map(x => [JSON.stringify(x), x])); return [...m.values()]; }
-  if (klic === 'rels') { const m = new Map([...b, ...a].map(r => [`${r.from}>${r.to}`, r])); return [...m.values()]; }
+  if (klic === 'rels') { const m = new Map([...b, ...a].map(r => [`${r.fromId || r.from}>${r.toId || r.to}`, r])); return [...m.values()]; }
   if (klic === 'notes' && !([...a, ...b][0] || {}).id) { const m = new Map([...a, ...b].map(x => [JSON.stringify(x), x])); return [...m.values()]; }
   if (Array.isArray(a) && Array.isArray(b) && [...a, ...b].every(x => x && x.id)) {
     const Zm = new Map((z || []).map(x => [x.id, x])), Am = new Map(a.map(x => [x.id, x])), Bm = new Map(b.map(x => [x.id, x]));

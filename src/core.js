@@ -1,19 +1,29 @@
 // Data, ukládání, záloha na GitHub, volání AI, místní kontroly a export.
 
 const uid = () => Math.random().toString(36).slice(2, 9);
-const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, ai: '', scenes: [], rels: [], curve: {}, lines: [], notes: [], navrh: null });
-const novaPostava = (o = {}) => ({ id: uid(), name: '', chat: [], draft: '', talk: [], talkDraft: '', moment: '', photo: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
-const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null, author: '', audience: '', mood: '', intent: '', world: [], lines: [], notes: [], noteDraft: '', studio: {}, studioDraft: '', styl: '', board: null, whatifs: [], whatDraft: '', pub: {}, log: {} });
-const novyStav = () => { const b = novaKniha(); return { v: 2, rev: 0, kos: [], books: [b], current: b.id, voice: { samples: [], rules: '', philosophy: '', drama: '', zjisteni: [], historie: [], examples: [], reakce: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
+const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, ai: '', scenes: [], rels: [], curve: {}, lines: [], notes: [], navrh: null, inner: {}, scenyStranou: [], rucne: {}, navrhOsnovy: {}, curveR: {}, smazane: [], dopadCeka: null });
+const novaPostava = (o = {}) => ({ id: uid(), name: '', byvala: [], chat: [], draft: '', talk: [], talkDraft: '', moment: '', photo: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
+const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null, author: '', audience: '', mood: '', intent: '', world: [], lines: [], notes: [], noteDraft: '', studio: {}, studioDraft: '', styl: '', facts: [], psych: [], board: null, whatifs: [], whatDraft: '', pub: {}, log: {} });
+const novyStav = () => { const b = novaKniha(); return { v: 2, rev: 0, kos: [], books: [b], current: b.id, voice: { samples: [], rules: '', philosophy: '', drama: '', zjisteni: [], historie: [], examples: [], reakce: [], profile: '', banned: '', tech: { proud: 0, situace: 0, dva: 0 } } }; };
 
+const TECH_STARE = { soukupova: 'proud', hartl: 'situace', tomforde: 'dva' };
+const prevedTech = t => { const o = { proud: 0, situace: 0, dva: 0 }; for (const k in t || {}) { const n = TECH_STARE[k] || k; if (n in o) o[n] = +t[k] || 0; } return o; };
+const typTextu = x => (['beletrie', 'rec'].includes(x.typ) ? x.typ : x.q === 'Z knihy' || /fikce|próza/i.test(x.q || '') ? 'beletrie' : 'rec');
+function opravHlas(v) { v.tech = prevedTech(v.tech); for (const x of v.samples) x.typ = typTextu(x); }
 function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodit
   if (!s || !Array.isArray(s.books) || !s.books.length) throw new Error('Tohle není záloha z téhle aplikace.');
   const z = novyStav();
-  s.voice = { ...z.voice, ...s.voice, tech: { ...z.voice.tech, ...(s.voice || {}).tech } };
+  s.voice = { ...z.voice, ...s.voice };
+  opravHlas(s.voice);
   s.books = s.books.map(b => {
     const n = { ...novaKniha(), ...b };
     n.chapters = (b.chapters && b.chapters.length ? b.chapters : [novaKapitola()]).map(c => ({ ...novaKapitola(), ...c }));
     n.characters = (b.characters || []).map(c => novaPostava(c));
+    (b.chapters || []).forEach((c, i) => { const k = n.chapters[i]; if (c.rucne) return; // starší data: nevíme, co je psané ručně, tak se nic nepřepíše bez ptaní
+      if (k.summary.trim()) k.rucne = { summary: true };
+      k.scenes.forEach(s => { s.r = Object.fromEntries(Object.keys(s).filter(x => typeof s[x] === 'string' && s[x].trim() && x !== 'id').map(x => [x, true])); }); });
+    n.known = (n.known || []).filter(x => !(n.characters.some(c => stejneJmeno(c.name, x.term)) && n.characters.some(c => stejneJmeno(c.name, x.how)))); // zbytky po chybě ve formuláři vztahů
+    svaz(n);
     if (txt(n.ideas).trim()) { n.notes.push({ id: uid(), text: n.ideas.trim(), kind: 'Poznámka', link: '', at: Date.now() }); n.ideas = ''; }
     return n;
   });
