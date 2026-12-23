@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.anthropic.com https://generativelanguage.googleapis.com https://api.github.com https://*.workers.dev; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mezi řádky">
@@ -25,7 +25,7 @@
 :root[data-theme=evening]{--papir:#33281c;--stul:#241c13;--stul2:#443626;--inkoust:#efdcbb;--sedy:#c2ad8b;--linka:#5a4833;--cervena:#f3a086;--ruzova:#54342a;--modra:#dcb983;--modra-t:#241c13;--ok:#c9c48f;--ins:#454a2b;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--stul);color:var(--inkoust);font:400 1rem/1.5 var(--ui);padding-bottom:calc(4.6rem + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--stul);color:var(--inkoust);font:400 1rem/1.5 var(--ui);padding-bottom:calc(6.1rem + env(safe-area-inset-bottom))}
 h1,h2,h3,p{margin:0}
 h1{font:650 1.6rem/1.2 var(--kniha);text-wrap:balance}
 h2{font:650 1.2rem/1.3 var(--kniha)}
@@ -48,7 +48,7 @@ button{cursor:pointer;touch-action:manipulation}
 .b.nahravam{background:var(--cervena);border-color:var(--cervena);color:var(--papir)}
 label.p{display:grid;gap:.25rem;font-weight:550;font-size:.95rem;min-width:0}
 label.p small{font-weight:400;color:var(--sedy)}
-input:not([type=checkbox]),select,textarea{width:100%;min-width:0;min-height:2.75rem;padding:.55rem .7rem;border:1.5px solid var(--linka);border-radius:.4rem;background:var(--papir);font-weight:400;font-size:1rem}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;min-width:0;min-height:2.75rem;padding:.55rem .7rem;border:1.5px solid var(--linka);border-radius:.4rem;background:var(--papir);font-weight:400;font-size:1rem}
 textarea{resize:vertical;line-height:1.55;field-sizing:content;min-height:5rem}
 .dva{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
 .zas{display:flex;gap:.7rem;align-items:flex-start}.zas input{width:1.25rem;height:1.25rem;margin-top:.15rem;flex:none;accent-color:var(--modra)}
@@ -83,11 +83,13 @@ details .in{display:grid;gap:.9rem;padding:.3rem 0 .8rem}
 .navrh{border-left:3px solid var(--modra);padding-left:.8rem;display:grid;gap:.4rem}
 .fotky{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.7rem}.fotky figure{margin:0;display:grid;gap:.4rem}.fotky img{width:100%;height:10rem;object-fit:cover;object-position:top;border:1.5px solid var(--linka)}
 nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--papir);border-top:1.5px solid var(--linka);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.ulozeni{flex:1 0 100%;text-align:center;font-size:.75rem;line-height:1.5rem;color:var(--sedy);background:var(--stul2)}.ulozeni.ok{color:var(--ok)}.ulozeni.zle{color:var(--cervena);font-weight:600}
+nav{flex-wrap:wrap}
 nav button{flex:1;min-width:0;border:0;background:none;padding:.5rem .1rem .55rem;display:grid;justify-items:center;gap:.15rem;font-size:.78rem;font-weight:550;color:var(--sedy);border-top:3px solid transparent}
 nav button[aria-current=page]{color:var(--inkoust);border-top-color:var(--cervena)}
 nav svg{width:1.45rem;height:1.45rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav .kap,nav .znacka,nav .jenpc{display:none}
-.stav{position:fixed;z-index:6;left:0;right:0;bottom:calc(4.4rem + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:.5rem;padding:0 .8rem;pointer-events:none}
+.stav{position:fixed;z-index:6;left:0;right:0;bottom:calc(5.9rem + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:.5rem;padding:0 .8rem;pointer-events:none}
 .stav>div{pointer-events:auto;background:var(--inkoust);color:var(--papir);border-radius:.4rem;padding:.55rem .6rem .55rem 1rem;display:flex;gap:.8rem;align-items:center;max-width:34rem}
 .stav button{background:none;border:1.5px solid currentColor;border-radius:.3rem;min-height:2.3rem;padding:0 .8rem}
 .stav .toc{width:1rem;height:1rem;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:t 1s linear infinite;flex:none}@keyframes t{to{transform:rotate(1turn)}}
@@ -103,7 +105,8 @@ nav button:not(.jenmob){display:flex}nav button{flex:none;justify-content:flex-s
 nav button[aria-current=page]{border-left-color:var(--cervena)}
 nav .jenmob{display:none}
 nav .jenpc{display:flex}nav>button:not(:has(svg)){padding-left:3.35rem}
-nav .znacka{display:block;font:650 1.2rem/1.25 var(--kniha);padding:0 1.4rem 1rem;overflow-wrap:anywhere}
+nav{flex-wrap:nowrap}.ulozeni{flex:none;text-align:left;padding:0 1.4rem;margin-bottom:1rem;font-size:.85rem}
+nav .znacka{display:block;font:650 1.2rem/1.25 var(--kniha);padding:0 1.4rem .5rem;overflow-wrap:anywhere}
 nav .kap{display:grid;padding:.2rem 0 .8rem 2.6rem}
 nav .kap button{padding:.3rem .8rem;font-size:.92rem;font-weight:400;border-left-width:3px}
 .mob{display:none!important}
@@ -123,6 +126,7 @@ path.ok{stroke:var(--sedy)}path.las{stroke:var(--modra)}path.zly{stroke:var(--ce
 .krivka text{font-weight:400;font-size:20px}.krivka line{stroke:var(--linka)}.krivka polyline{fill:none;stroke:var(--modra);stroke-width:2.500;stroke-linejoin:round}.krivka circle{fill:var(--modra);stroke:var(--papir);stroke-width:2}.krivka g{cursor:pointer}.krivka .dotyk{fill:transparent;stroke:none}.krivka g:focus-visible{outline:3px solid var(--modra)}
 .tab{overflow-x:auto;background:var(--papir)}table{border-collapse:collapse;width:100%}th,td{padding:.6rem .8rem;border-bottom:1.5px solid var(--linka);text-align:left;font-weight:500}td input{width:1.3rem;height:1.3rem;accent-color:var(--modra)}.bod{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;margin-right:.4rem}
 .foto{width:8rem;height:10rem;object-fit:cover;border:1.5px solid var(--linka)}input[type=range]{padding:0;border:0;background:none;accent-color:var(--modra)}input[type=color]{padding:.2rem}
+.navrh-ai{background:var(--papir);border:2px dashed var(--modra);padding:1.2rem 1.2rem 1.4rem;display:grid;gap:.8rem;grid-template-columns:minmax(0,1fr)}.platno{overflow:auto;max-height:60vh}.platno canvas{width:100%;touch-action:none;display:block}input[type=radio]{accent-color:var(--modra);min-height:0;padding:0}
 .konec-klidu{display:none}@media(max-width:999px){.jenveliky{display:none}}
 body.klid{padding-left:0;padding-bottom:1rem;background:var(--papir)}body.klid nav,body.klid .okraj,body.klid .mob,body.klid .cele,body.klid .list>:not(.text):not(.nadpis):not(#pocty),body.klid .list~*{display:none!important}body.klid .konec-klidu{display:block!important;justify-self:center}body.klid .psani{grid-template-columns:minmax(0,43rem);justify-content:center}body.klid .list{box-shadow:none}
 #tisk{display:none}
@@ -199,7 +203,7 @@ const REMESLO = `ŘEMESLO
 const AI_MANYRY = `CO NEPSAT
 - Fráze, které prozradí stroj: „nemohla si pomoct, ale“, „srdce jí vynechalo úder“, „vydechla, aniž si uvědomila, že zadržuje dech“, „v jeho očích se něco mihlo“, „ticho mezi nimi zhoustlo“.
 - Trojice přídavných jmen, řečnické otázky v řadě, konstrukce „nebylo to X, bylo to Y“.
-- Závěrečná věta odstavce nebo kapitoly, která shrne ponaučení. Skonči v ději.
+- Závěrečná věta odstavce nebo kapitoly, která shrne ponaučení nebo vysvětlí, co se stalo. Skončit vnitřním komentářem postavy je v pořádku.
 - Osudové pohledy, doteky a mlčení. Někdy se člověk prostě podívá.
 - Neustálé tělesné reakce (dech, tep, chvění), dramatické jednovětné odstavce, dlouhé pomlčky na každém řádku.
 - Terapeutický slovník a dokonale formulované city v běžném rozhovoru: „Bojím se, že mi ublížíš.“ Lidé uhnou, řeknou půlku, změní téma.
@@ -507,10 +511,10 @@ Vrať jen JSON: {"want":"co hlavní postava chce","obstacle":"co jí stojí v ce
 // Data, ukládání, záloha na GitHub, volání AI, místní kontroly a export.
 
 const uid = () => Math.random().toString(36).slice(2, 9);
-const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, ai: '', scenes: [], rels: [], curve: {}, lines: [], notes: [] });
+const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, ai: '', scenes: [], rels: [], curve: {}, lines: [], notes: [], navrh: null });
 const novaPostava = (o = {}) => ({ id: uid(), name: '', chat: [], draft: '', talk: [], talkDraft: '', moment: '', photo: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
 const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null, author: '', audience: '', mood: '', intent: '', world: [], lines: [], notes: [], noteDraft: '', studio: {}, studioDraft: '', styl: '', board: null, whatifs: [], whatDraft: '', pub: {}, log: {} });
-const novyStav = () => { const b = novaKniha(); return { v: 1, rev: 0, books: [b], current: b.id, voice: { samples: [], rules: '', philosophy: '', drama: '', zjisteni: [], historie: [], examples: [], reakce: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
+const novyStav = () => { const b = novaKniha(); return { v: 2, rev: 0, kos: [], books: [b], current: b.id, voice: { samples: [], rules: '', philosophy: '', drama: '', zjisteni: [], historie: [], examples: [], reakce: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
 
 function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodit
   if (!s || !Array.isArray(s.books) || !s.books.length) throw new Error('Tohle není záloha z téhle aplikace.');
@@ -524,7 +528,7 @@ function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodi
     return n;
   });
   if (!s.books.some(b => b.id === s.current)) s.current = s.books[0].id;
-  s.rev = s.rev || 0;
+  s.rev = s.rev || 0; s.kos = Array.isArray(s.kos) ? s.kos : [];
   return s;
 }
 
@@ -543,9 +547,22 @@ const DB = {
   set: (k, v) => new Promise((ok, ko) => { const t = DB.db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }),
 };
 const Nast = {
-  data: { provider: 'rucne', claudeKey: '', geminiKey: '', writeModel: 'claude-opus-5-6', checkModel: 'claude-sonnet-5-6', geminiModel: 'gemini-3.5-flash', autoCheck: true, preCheck: true, spent: 0, month: '', limit: 10, theme: 'auto', krit: 2, podrob: 2, studioKap: true, ghToken: '', ghRepo: '', ghSha: '', ghRev: 0 },
-  load() { try { Object.assign(Nast.data, JSON.parse(localStorage.getItem('psani-knihy-nastaveni') || '{}')); } catch { /* bez úložiště jen do zavření */ } },
-  save() { try { localStorage.setItem('psani-knihy-nastaveni', JSON.stringify(Nast.data)); } catch { /* dtto */ } },
+  data: { provider: 'rucne', claudeKey: '', geminiKey: '', writeModel: 'claude-opus-5-6', checkModel: 'claude-sonnet-5-6', geminiModel: 'gemini-3.5-flash', autoCheck: true, preCheck: true, spent: 0, month: '', limit: 10, theme: 'auto', pamatovat: 'relace', serverUrl: '', serverHeslo: '', maxVerzi: 50, verzePo: 10, krit: 2, podrob: 2, studioKap: true, ghToken: '', ghRepo: '', ghSha: '', ghRev: 0 },
+  load() {
+    try {
+      const u = JSON.parse(localStorage.getItem('psani-knihy-nastaveni') || '{}');
+      if (!u.pamatovat && TAJNE.some(k => u[k])) u.pamatovat = 'trvale'; // kdo už klíč uložený měl, nesmí o něj přijít
+      Object.assign(Nast.data, u);
+      if (Nast.data.pamatovat === 'relace') Object.assign(Nast.data, JSON.parse(sessionStorage.getItem('psani-knihy-klice') || '{}'));
+    } catch { /* bez úložiště jen do zavření */ }
+  },
+  save() {
+    try {
+      const d = { ...Nast.data }, t = Object.fromEntries(TAJNE.map(k => [k, d[k]]));
+      if (d.pamatovat === 'relace') { for (const k of TAJNE) d[k] = ''; sessionStorage.setItem('psani-knihy-klice', JSON.stringify(t)); } else sessionStorage.removeItem('psani-knihy-klice');
+      localStorage.setItem('psani-knihy-nastaveni', JSON.stringify(d));
+    } catch { /* dtto */ }
+  },
 };
 
 // ---------- záloha do soukromého repozitáře ----------
@@ -584,7 +601,7 @@ const Zaloha = {
   async nahraj(stav, prepsat) { // vrací 'ok' nebo 'konflikt'
     const sha = await Zaloha.vzdalene();
     if (sha && sha !== Nast.data.ghSha && !prepsat) return 'konflikt';
-    const rev = stav.rev;
+    const rev = stav.rev, zaklad = kopie(bezVerzi(stav));
     const bytes = new TextEncoder().encode(JSON.stringify(proZalohu(stav), null, 1));
     let bin = '';
     for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
@@ -594,11 +611,12 @@ const Zaloha = {
     Nast.data.ghSha = (await r.json()).content.sha;
     Nast.data.ghRev = rev;
     Nast.save();
+    if (!bezUloziste) await DB.set('zaklad', zaklad);
     return 'ok';
   },
 };
-// starší verze textů zůstávají jen v prohlížeči, ať záloha nebobtná
-const proZalohu = s => ({ ...s, books: s.books.map(b => ({ ...b, chapters: b.chapters.map(c => ({ ...c, versions: [] })) })) });
+// úplná záloha má i starší verze kapitol, koš a historii profilu; úsporná je bez verzí
+const proZalohu = (s, uspora) => (uspora ? bezVerzi(s) : s);
 
 // ---------- AI ----------
 const CENY = { 'claude-opus-5-6': [4, 20], 'claude-sonnet-5-6': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-fable-5-2': [8, 40] };
@@ -626,14 +644,15 @@ async function volej(url, opt) {
   }
 }
 async function claude({ system, user, images = [] }, model, signal, onText) {
-  const r = await volej('https://api.anthropic.com/v1/messages', {
+  const srv = Nast.data.provider === 'server';
+  const r = await volej(srv ? Nast.data.serverUrl.replace(/\/+$/, '') + '/v1/messages' : 'https://api.anthropic.com/v1/messages', {
     method: 'POST', signal,
-    headers: { 'content-type': 'application/json', 'x-api-key': Nast.data.claudeKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    headers: { 'content-type': 'application/json', ...(srv ? { authorization: `Bearer ${Nast.data.serverHeslo}` } : { 'x-api-key': Nast.data.claudeKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }) },
     body: JSON.stringify({ model, max_tokens: 32000, stream: true, system, messages: [{ role: 'user', content: images.length ? [...images.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } })), { type: 'text', text: user }] : user }] }),
   });
   if (!r.ok) {
     const m = ((await r.json().catch(() => ({}))).error || {}).message || '';
-    if (r.status === 401) throw new Error('Claude nepřijal klíč. Zkontroluj ho v Nastavení.');
+    if (r.status === 401) throw new Error(srv ? 'Server nepřijal heslo, nebo na něm chybí platný klíč.' : 'Claude nepřijal klíč. Zkontroluj ho v Nastavení.');
     if (/credit balance/i.test(m)) throw new Error('Na účtu Claude API došel kredit. Dobij ho v konzoli Anthropic.');
     if (r.status === 429) throw new Error('Moc požadavků za sebou. Počkej minutu a zkus to znovu.');
     if (r.status >= 500) throw new Error('Claude je teď přetížený. Zkus to za chvíli.');
@@ -784,8 +803,337 @@ function docx(b) {
   ]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 }
 
+// Ochrana rukopisu: ukládání, verze, snímky, koš, spojení dvou zařízení, stav uložení, přístupové údaje.
+
+const OKNO = uid() + uid();
+let ulozeno = true, uklada = 0, bezi = null, bezUloziste = false, neaktivni = false, chybaUlozeni = false, zalohaStav = '', zalohaCas = 0, zalohuje = false;
+const spinave = new Set(); // kapitoly, kterým se změnila historie verzí
+
+// ---------- úložiště ----------
+function vsechnyKapitoly(s) { // i ty v koši
+  const k = (s.books || []).flatMap(b => b.chapters);
+  for (const x of s.kos || []) { if (x.typ === 'kapitola') k.push(x.data); if (x.typ === 'kniha') k.push(...x.data.chapters); }
+  return k;
+}
+const bezV = c => { const { versions, ...z } = c; return z; };
+const bezVerzi = s => ({ ...s, books: s.books.map(b => ({ ...b, chapters: b.chapters.map(bezV) })), kos: (s.kos || []).map(x => x.typ === 'kapitola' ? { ...x, data: bezV(x.data) } : x.typ === 'kniha' ? { ...x, data: { ...x.data, chapters: x.data.chapters.map(bezV) } } : x) });
+const kopie = x => JSON.parse(JSON.stringify(x));
+
+const Uloziste = {
+  // stav i historie verzí v jedné transakci: buď se uloží všechno, nebo nic
+  uloz(stav, idVerzi) {
+    return new Promise((ok, ko) => {
+      const t = DB.db.transaction('kv', 'readwrite'), o = t.objectStore('kv'); let vysl = 'ok';
+      const v = o.get('vlastnik');
+      v.onsuccess = () => {
+        if (v.result && v.result !== OKNO) { // píše se v jiném okně: nic nepřepsat, naše úpravy odložit
+          vysl = 'cizi'; o.put({ at: Date.now(), proc: 'neuložené úpravy z druhého okna', stav: kopie(stav) }, 'snimek:' + Date.now()); return;
+        }
+        o.put(bezVerzi(stav), 'stav');
+        const m = new Map(vsechnyKapitoly(stav).map(c => [c.id, c.versions || []]));
+        for (const id of idVerzi) if (m.has(id)) o.put(m.get(id), 'verze:' + id);
+      };
+      t.oncomplete = () => ok(vysl); t.onerror = t.onabort = () => ko(t.error || new Error('úložiště'));
+    });
+  },
+  vse(prefix) {
+    return new Promise((ok, ko) => {
+      const out = [], r = DB.db.transaction('kv').objectStore('kv').openCursor(IDBKeyRange.bound(prefix, prefix + '\uffff'));
+      r.onsuccess = () => { const c = r.result; if (!c) return ok(out); out.push([c.key, c.value]); c.continue(); };
+      r.onerror = () => ko(r.error);
+    });
+  },
+  smaz: k => new Promise((ok, ko) => { const t = DB.db.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = () => ok(); t.onerror = () => ko(t.error); }),
+  async nacti() { // stav + verze + případný deník z náhlého zavření
+    let s = await DB.get('stav'); const stary = s && !(s.v >= 2);
+    if (stary) await DB.set('snimek:' + Date.now(), { at: Date.now(), proc: 'před aktualizací aplikace', stav: s, drzet: true });
+    let j = null;
+    try { j = JSON.parse(localStorage.getItem('psani-knihy-denik') || 'null'); } catch { /* poškozený deník se nepoužije */ }
+    if (j && j.stav && j.rev > ((s && s.rev) || 0)) s = j.stav;
+    else if (j && j.kap && s && j.rev > s.rev) { const c = vsechnyKapitoly(s).find(x => x.id === j.kap.id); if (c) { Object.assign(c, j.kap); s.rev = j.rev; } }
+    if (!s) return null;
+    s = doplnStav(s);
+    const v = new Map((await Uloziste.vse('verze:')).map(([k, x]) => [k.slice(6), x]));
+    for (const c of vsechnyKapitoly(s)) if (v.has(c.id)) c.versions = v.get(c.id); else if ((c.versions || []).length) spinave.add(c.id);
+    s.v = 2;
+    return s;
+  },
+};
+function denik() { // synchronní pojistka: při zavření už databáze nemusí stihnout zapsat
+  if (ulozeno || bezUloziste || neaktivni) return;
+  const kl = 'psani-knihy-denik';
+  try { localStorage.setItem(kl, JSON.stringify({ rev: S.rev, stav: bezVerzi(S) })); } catch {
+    try { const c = kap(); localStorage.setItem(kl, JSON.stringify({ rev: S.rev, kap: { id: c.id, text: c.text, brief: c.brief, title: c.title } })); } catch { /* plné úložiště */ }
+  }
+}
+
+function zmena() {
+  S.rev++; ulozeno = false; clearTimeout(uklada); uklada = setTimeout(uloz, 500);
+  const b = kniha(), d = new Date().toISOString().slice(0, 10);
+  clearTimeout(logCas); logCas = setTimeout(() => { b.log[d] = b.chapters.reduce((s, c) => s + slova(c.text).length, 0); }, 400);
+  if (Zaloha.zapnuta() && zalohaStav !== 'konflikt') { clearTimeout(zalohaCas); zalohaCas = setTimeout(() => zalohuj(), 60000); }
+  kresliUlozeni();
+}
+async function uloz() {
+  clearTimeout(uklada);
+  if (bezi) { await bezi; return uloz(); }
+  if (ulozeno || bezUloziste || neaktivni) return;
+  const rev = S.rev, ids = [...spinave];
+  bezi = Uloziste.uloz(S, ids).then(v => {
+    if (v === 'cizi') { ztratOkno(); return; }
+    chybaUlozeni = false; ids.forEach(i => spinave.delete(i));
+    if (rev === S.rev) { ulozeno = true; try { localStorage.removeItem('psani-knihy-denik'); } catch { /* nevadí */ } } else { clearTimeout(uklada); uklada = setTimeout(uloz, 300); }
+  }).catch(() => {
+    if (!chybaUlozeni) hlas('Ukládání selhalo. Stáhni si hned zálohu v Nastavení, ať o text nepřijdeš.', 15000);
+    chybaUlozeni = true; denik(); clearTimeout(uklada); uklada = setTimeout(uloz, 5000);
+  }).finally(() => { bezi = null; kresliUlozeni(); });
+  await bezi;
+}
+
+// ---------- trvalý stav ukládání ----------
+let zalohaV = 0;
+function stavUlozeni() {
+  if (bezUloziste) return ['zle', 'Náhled, nic se neukládá'];
+  if (neaktivni) return ['zle', 'Píše se v jiném okně'];
+  if (chybaUlozeni) return ['zle', 'Chyba ukládání'];
+  if (!ulozeno) return ['', 'Ukládám'];
+  if (zalohaStav === 'konflikt') return ['zle', 'Uloženo v zařízení, na GitHubu je jiná verze'];
+  if (Zaloha.zapnuta()) {
+    if (zalohuje) return ['', 'Uloženo v zařízení, zálohuju'];
+    if (S.rev === Nast.data.ghRev) return ['ok', `Zálohováno${zalohaV ? ' ' + new Date(zalohaV).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }) : ''}`];
+    if (!navigator.onLine) return ['', 'Uloženo v zařízení, čeká na internet'];
+    return zalohaStav && zalohaStav !== 'ok' ? ['zle', 'Uloženo v zařízení, záloha selhala'] : ['', 'Uloženo v zařízení, čeká na zálohu'];
+  }
+  if (Nast.data.ghRepo && !Nast.data.ghToken) return ['zle', 'Uloženo v zařízení, záloze chybí token'];
+  return ['', 'Uloženo v zařízení'];
+}
+function kresliUlozeni() { const x = document.getElementById('ulozeni'); if (!x) return; const [c, t] = stavUlozeni(); if (x.textContent !== t) x.textContent = t; x.className = 'ulozeni ' + c; }
+addEventListener('online', () => { kresliUlozeni(); if (Zaloha.zapnuta() && S.rev !== Nast.data.ghRev && zalohaStav !== 'konflikt') zalohuj(); });
+addEventListener('offline', kresliUlozeni);
+
+// ---------- dvě okna ----------
+const kanal = 'BroadcastChannel' in window ? new BroadcastChannel('psani-knihy') : null;
+let slysim = null;
+if (kanal) kanal.onmessage = async ev => {
+  const m = ev.data; if (!m || m.od === OKNO) return;
+  if (m.typ === 'jeTuNekdo' && !neaktivni && !bezUloziste && vlastnim) kanal.postMessage({ typ: 'jsemTu', od: OKNO });
+  if (m.typ === 'jsemTu' && slysim) slysim();
+  if (m.typ === 'prebiram' && !neaktivni && vlastnim) { await uloz(); kanal.postMessage({ typ: 'predano', od: OKNO }); ztratOkno(); }
+  if (m.typ === 'predano' && slysim) slysim();
+};
+let vlastnim = false;
+const cekej = ms => new Promise(ok => { const t = setTimeout(() => { slysim = null; ok(false); }, ms); slysim = () => { clearTimeout(t); slysim = null; ok(true); }; });
+async function zaberOkno() { // vrací false, když píše jiné okno a uživatelka ho nechce převzít
+  if (kanal) {
+    kanal.postMessage({ typ: 'jeTuNekdo', od: OKNO });
+    if (await cekej(400)) {
+      neaktivni = true;
+      await okno({ nadpis: 'Kniha je otevřená v jiném okně', telo: '<p>Kdybys psala v obou, jedno by přepsalo druhé. Psát se dá vždycky jen v jednom. Druhé okno uloží, co má rozepsané, a počká.</p>', akce: [['tady', 'Psát tady', 'hl']], bezEsc: true });
+      kanal.postMessage({ typ: 'prebiram', od: OKNO });
+      await cekej(1500);
+    }
+  }
+  await DB.set('vlastnik', OKNO); vlastnim = true; neaktivni = false;
+  return true;
+}
+async function ztratOkno() {
+  if (neaktivni) return;
+  neaktivni = true; vlastnim = false; kresliUlozeni(); if (prace) prace.ctl.abort();
+  if (DLG.open) { DLG.close(); await new Promise(r => setTimeout(r, 50)); } // ať doběhne zavření předchozího okna
+  await okno({ nadpis: 'Píšeš teď v jiném okně', telo: '<p>Tohle okno čeká, aby se verze nepřepsaly. Co v něm bylo rozepsané, je uložené.</p>', akce: [['tady', 'Pokračovat tady', 'hl']], bezEsc: true });
+  await zaberOkno(); const s = await Uloziste.nacti(); if (s) S = s; ulozeno = true; kresli(); kresliUlozeni();
+}
+
+// ---------- verze kapitol ----------
+function verze(ch, duvod, auto) {
+  if (!ch.text.trim() || (ch.versions[0] && ch.versions[0].text === ch.text)) return;
+  ch.versions.unshift({ text: ch.text, at: Date.now(), why: duvod, ...(auto ? { auto: true } : {}) });
+  const max = +Nast.data.maxVerzi;
+  while (max && ch.versions.length > max) { let i = ch.versions.length - 1; while (i > 0 && !ch.versions[i].auto) i--; ch.versions.splice(i > 0 ? i : ch.versions.length - 1, 1); } // nejdřív mizí automatické
+  spinave.add(ch.id);
+}
+function prubeznaVerze(ch, novy) { // volá se před zápisem ručně psaného textu
+  const min = +Nast.data.verzePo || 10, posl = ch.versions[0], ubylo = ch.text.length - novy.length;
+  if (ubylo > 400) verze(ch, `před smazáním ${cislo(ubylo)} znaků`); else if (!posl || Date.now() - posl.at > min * 60000) verze(ch, 'průběžně při psaní', true);
+}
+
+// ---------- snímky celého stavu ----------
+async function snimek(proc, drzet = true, stav = S) {
+  if (bezUloziste) return;
+  const at = Date.now();
+  await DB.set('snimek:' + at, { at, proc, stav: kopie(drzet ? stav : bezVerzi(stav)), drzet });
+  const vse = (await Uloziste.vse('snimek:')).sort((a, b) => b[1].at - a[1].at);
+  for (const [d, n] of [[true, 10], [false, 7]]) for (const [k] of vse.filter(x => !!x[1].drzet === d).slice(n)) await Uloziste.smaz(k);
+}
+async function denniSnimek() {
+  const vse = await Uloziste.vse('snimek:'), dnes = new Date().toDateString();
+  if (S.books.some(b => b.chapters.some(c => c.text.trim() || c.brief.trim())) && !vse.some(x => new Date(x[1].at).toDateString() === dnes)) await snimek('denní snímek', false);
+}
+async function nahradStav(novy, proc) { // jediná cesta, kterou se vymění celý stav
+  await snimek(proc);
+  const n = doplnStav(kopie(novy)); n.v = 2; n.rev = Math.max(n.rev || 0, S.rev) + 1;
+  const mam = new Map(vsechnyKapitoly(S).map(c => [c.id, c.versions || []]));
+  for (const c of vsechnyKapitoly(n)) { if (!(c.versions || []).length && mam.has(c.id)) c.versions = mam.get(c.id); spinave.add(c.id); }
+  S = n; chId = null; postavaId = null; talkId = null; ulozeno = false; await uloz(); kresli();
+}
+
+// ---------- koš ----------
+const TYP_KOSE = { kapitola: 'Kapitola', postava: 'Postava', napad: 'Nápad', kniha: 'Kniha', konverzace: 'Konverzace', svet: 'Svět knihy', linka: 'Dějová linka', kdyby: 'Co kdyby', pozn: 'Poznámka k textu', ukazka: 'Ukázka hlasu', navrh: 'Návrh od AI', vztah: 'Vztah' };
+const KDE_KOSE = { postava: 'characters', napad: 'notes', konverzace: 'talks', svet: 'world', linka: 'lines', kdyby: 'whatifs' };
+function doKose(typ, data, dalsi = {}) {
+  const b = kniha();
+  S.kos.unshift({ id: uid(), typ, at: Date.now(), kniha: b.id, nazev: String(data.title || data.name || data.q || data.text || data.quote || 'bez názvu').slice(0, 80), data: kopie(data), ...dalsi });
+  hlas(`V koši: ${TYP_KOSE[typ].toLowerCase()}.`, 9000, ['Vrátit', () => zKose(S.kos[0].id)]);
+}
+function zKose(id) {
+  const x = S.kos.find(k => k.id === id); if (!x) return;
+  if (x.typ === 'kniha') S.books.push(x.data);
+  else if (x.typ === 'ukazka') S.voice.samples.push(x.data);
+  else {
+    const b = S.books.find(k => k.id === x.kniha) || kniha(), c = b.chapters.find(k => k.id === x.kapitola);
+    if (x.typ === 'kapitola') { b.chapters.splice(Math.min(x.kde ?? 1e9, b.chapters.length), 0, x.data); b.threads.push(...(x.nitky || []).filter(t => !b.threads.some(q => q.id === t.id))); spinave.add(x.data.id); }
+    else if (x.typ === 'linka') { b.lines.push(x.data); for (const k of b.chapters) if ((x.kapitoly || []).includes(k.id)) k.lines.push(x.data.id); }
+    else if (KDE_KOSE[x.typ]) b[KDE_KOSE[x.typ]].push(x.data);
+    else if (!c) return hlas('Nejdřív vrať kapitolu, ke které to patří.');
+    else if (x.typ === 'pozn') c.notes.push(x.data); else if (x.typ === 'vztah') c.rels.push(x.data);
+    else if (x.typ === 'navrh') { if (c.navrh) return hlas('V té kapitole už jeden návrh čeká. Nejdřív ho vyřeš.'); c.navrh = x.data; }
+  }
+  S.kos = S.kos.filter(k => k !== x); zmena(); kresli(); hlas('Je to zpátky.');
+}
+
+// ---------- spojení dvou zařízení ----------
+const stejne = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const jeObj = x => x && typeof x === 'object' && !Array.isArray(x);
+const TICHO = new Set(['rev', 'current', 'v', 'checked', 'draft', 'talkDraft', 'studioDraft', 'whatDraft', 'noteDraft', 'moment', 'navrh', 'ai', 'timeline', 'explained', 'states', 'scenes', 'curve', 'findings', 'branches', 'review', 'board']);
+const POPISKY = { text: 'text kapitoly', brief: 'zadání', title: 'název', summary: 'shrnutí', rules: 'jazyk a styl', philosophy: 'filozofie', drama: 'dramaturgie', banned: 'čemu se vyhýbat', profile: 'rozbor hlasu', name: 'jméno', styl: 'odchylky knihy', premise: 'o čem to je' };
+function spojText(z, a, b) { // dvě úpravy na různých místech textu
+  const Z = z.split('\n'), zmen = x => { const X = x.split('\n'); let p = 0, k = 0; while (p < Z.length && p < X.length && Z[p] === X[p]) p++; while (k < Z.length - p && k < X.length - p && Z[Z.length - 1 - k] === X[X.length - 1 - k]) k++; return { od: p, do: Z.length - k, s: X.slice(p, X.length - k) }; };
+  let A = zmen(a), B = zmen(b); if (A.od > B.od) [A, B] = [B, A];
+  if (A.do > B.od || (A.od === B.od && A.do === B.do)) return null;
+  return [...Z.slice(0, A.od), ...A.s, ...Z.slice(A.do, B.od), ...B.s, ...Z.slice(B.do)].join('\n');
+}
+function spoj(z, a, b, kde, konf, set, klic) { // z = poslední společný stav, a = tady, b = GitHub
+  if (stejne(a, b) || stejne(b, z)) return a;
+  if (stejne(a, z)) return b;
+  if (klic === 'versions') { const m = new Map(); for (const v of [...(a || []), ...(b || [])]) m.set(v.at + ':' + v.text.length, v); return [...m.values()].sort((x, y) => y.at - x.at); }
+  if (klic === 'log') { const o = { ...b }; for (const k in a) o[k] = Math.max(a[k], o[k] || 0); return o; }
+  if (['reakce', 'historie'].includes(klic)) { const m = new Map([...a, ...b].map(x => [JSON.stringify(x), x])); return [...m.values()]; }
+  if (klic === 'rels') { const m = new Map([...b, ...a].map(r => [`${r.from}>${r.to}`, r])); return [...m.values()]; }
+  if (klic === 'notes' && !([...a, ...b][0] || {}).id) { const m = new Map([...a, ...b].map(x => [JSON.stringify(x), x])); return [...m.values()]; }
+  if (Array.isArray(a) && Array.isArray(b) && [...a, ...b].every(x => x && x.id)) {
+    const Zm = new Map((z || []).map(x => [x.id, x])), Am = new Map(a.map(x => [x.id, x])), Bm = new Map(b.map(x => [x.id, x]));
+    const ida = a.map(x => x.id), idb = b.map(x => x.id), spolecne = l => l.filter(i => Zm.has(i) && Am.has(i) && Bm.has(i));
+    const [hl, ve] = stejne(spolecne(ida), spolecne((z || []).map(x => x.id))) ? [idb, ida] : [ida, idb], por = [...hl];
+    ve.forEach((i, n) => { if (!por.includes(i)) { const q = n ? por.indexOf(ve[n - 1]) : -1; por.splice(q + 1, 0, i); } });
+    const out = [];
+    for (const i of por) {
+      const A = Am.get(i), B = Bm.get(i), Z = Zm.get(i);
+      if (A && B) { const n = out.length; out.push(null); out[n] = spoj(Z, A, B, [...kde, A.title || A.name || ''], konf, v => { out[n] = v; }, ''); }
+      else if (!Z) out.push(A || B); else if (!stejne(A || B, Z)) out.push(A || B); // smazané jinde, ale tady změněné zůstane
+    }
+    return out;
+  }
+  if (jeObj(a) && jeObj(b)) { const o = {}; for (const k of new Set([...Object.keys(b), ...Object.keys(a)])) o[k] = spoj(jeObj(z) ? z[k] : undefined, a[k], b[k], kde, konf, v => { o[k] = v; }, k); return o; }
+  if (typeof a === 'string' && typeof b === 'string') { if (!b.trim()) return a; if (!a.trim()) return b; if (typeof z === 'string') { const t = spojText(z, a, b); if (t != null) return t; } }
+  if (!TICHO.has(klic)) konf.push({ kde: [...kde.filter(Boolean), POPISKY[klic] || (POLE_POSTAVY.find(p => p[0] === klic) || [])[1] || klic].join(', '), klic, a, b, set });
+  return a;
+}
+async function resKonflikt() {
+  if (DLG.open || prace) return;
+  let r; try { r = await Zaloha.stahni(); } catch (x) { zalohaStav = x.message; kresliUlozeni(); return hlas(x.message, 9000); }
+  if (!r) return;
+  const zaklad = await DB.get('zaklad').catch(() => null), konf = [];
+  const nove = spoj(zaklad || undefined, kopie(S), r.stav, [], konf, null, '');
+  const uk = x => typeof x === 'string' ? x : JSON.stringify(x, null, 1);
+  const v = await okno({ nadpis: 'Psala jsi na dvou zařízeních', telo: `<p>${konf.length ? `Nezávislé úpravy se spojí samy. ${konf.length === 1 ? 'Na jednom místě se verze liší' : `Na ${konf.length} místech se verze liší`} a musíš vybrat.` : 'Úpravy se nikde nekříží, takže se dají spojit bez ztráty.'} Oba stavy se předtím uloží do snímků v Nastavení.</p>${konf.map((k, i) => `<div class="zmena"><h3>${e(k.kde)}</h3><details><summary>Rozdíl</summary><div class="rozdil in">${rozdil(uk(k.b), uk(k.a))}</div><p class="s"><del>Přeškrtnuté</del> je na GitHubu, <ins>podtržené</ins> tady.</p></details><label class="zas"><input type="radio" name="kf${i}" value="a" checked><span>Nechat z tohohle zařízení</span></label><label class="zas"><input type="radio" name="kf${i}" value="b" id="kb${i}"><span>Vzít z GitHubu</span></label></div>`).join('')}`, akce: [['spojit', 'Spojit', 'hl'], ['vzdalena', 'Vzít jen verzi z GitHubu'], ['mistni', 'Nechat jen tuhle'], ['', 'Rozhodnout později', 't']] });
+  if (!v) return kresliUlozeni();
+  await snimek('GitHub před spojením', true, r.stav);
+  if (v === 'spojit') konf.forEach((k, i) => { const b = document.getElementById('kb' + i).checked; if (b) k.set(k.b); });
+  const cil = v === 'spojit' ? nove : v === 'vzdalena' ? r.stav : S;
+  await nahradStav(cil, 'toto zařízení před spojením');
+  Nast.data.ghSha = r.sha; Nast.save(); zalohaStav = 'ok';
+  await DB.set('zaklad', bezVerzi(r.stav)); // společný základ je to, co je teď na GitHubu
+  await zalohuj(false, true);
+}
+async function zalohuj(prepsat, rucne) {
+  clearTimeout(zalohaCas);
+  if (!Zaloha.zapnuta() || neaktivni) return;
+  if (prace || zalohuje) { if (rucne) hlas('Zkus to, až AI nebo předchozí záloha doběhne.'); else zalohaCas = setTimeout(() => zalohuj(), 20000); return; }
+  zalohuje = true; kresliUlozeni();
+  try {
+    await uloz(); // na GitHubu nesmí být nic, co ještě není tady
+    const v = await Zaloha.nahraj(S, prepsat);
+    zalohaStav = v; if (v === 'ok') zalohaV = Date.now();
+    zalohuje = false;
+    if (v === 'konflikt') resKonflikt(); else if (rucne) hlas('Záloha je na GitHubu.');
+  } catch (x) {
+    zalohaStav = x.message; if (rucne || navigator.onLine) hlas('Záloha se nepovedla. ' + x.message, 9000);
+    zalohaCas = setTimeout(() => zalohuj(), 300000);
+  }
+  zalohuje = false; kresliUlozeni(); if (T === 'nastaveni' && !DLG.open) kresli();
+}
+async function obnovZGitHubu() {
+  try {
+    const r = await Zaloha.stahni(); if (!r) return hlas('Na GitHubu zatím žádná záloha není.');
+    await nahradStav(r.stav, 'před načtením z GitHubu');
+    Nast.data.ghSha = r.sha; Nast.data.ghRev = S.rev; Nast.save(); zalohaStav = 'ok'; await DB.set('zaklad', bezVerzi(r.stav)); kresliUlozeni(); hlas('Kniha je načtená z GitHubu.');
+  } catch (x) { hlas(x.message, 9000); }
+}
+
+// ---------- návrh od AI, oddělený od rukopisu ----------
+let useknuto = false;
+function navrhHtml(ch) {
+  const n = ch.navrh; if (!n) return '';
+  const pise = prace && prace.navrh === n;
+  return `<section class="navrh-ai"><h2>${pise ? 'AI píše návrh' : n.hotovo ? 'Návrh od AI' : 'Nedokončený návrh od AI'}</h2><p class="s">${pise ? 'Do tvého textu se nic nezapisuje, můžeš zatím psát dál.' : `Tvůj text zůstal, jak byl.${n.hotovo ? '' : ' Psaní se přerušilo uprostřed.'} Návrh můžeš přepsat.`}</p>
+<textarea class="text" id="nav-text" aria-label="Návrh od AI" lang="cs"${pise ? ' readonly' : ''}>${e(n.text)}</textarea>
+${pise ? '' : `<div class="lista"><button class="b hl" data-a="navrh-ber" data-q="${n.pripsat || !ch.text.trim() ? 'pripsat' : 'nahradit'}">${n.pripsat ? 'Připsat za můj text' : ch.text.trim() ? 'Nahradit můj text' : 'Vložit do kapitoly'}</button>${ch.text.trim() && !n.pripsat ? '<button class="b" data-a="navrh-ber" data-q="pripsat">Připsat za můj text</button>' : ''}${ch.text.trim() ? '<button class="b" data-a="navrh-ber" data-q="cast">Připsat jen označené</button><button class="b" data-a="navrh-porovnej">Porovnat s mým</button>' : ''}<button class="b t zle" data-a="navrh-zahod">Zahodit</button></div>`}</section>`;
+}
+async function prijmiNavrh(ch, jak) {
+  const n = ch.navrh, t = document.getElementById('nav-text'), b = kniha(); if (!n) return;
+  let x = t ? t.value : n.text;
+  if (jak === 'cast') { x = t.value.slice(t.selectionStart, t.selectionEnd); if (!x.trim()) return hlas('Nejdřív v návrhu označ část, kterou chceš.'); }
+  verze(ch, 'před přijetím návrhu od AI');
+  if (x.trim() !== n.text.trim() && jak !== 'cast') reakce('přepsala', n.text.slice(0, 600), x.slice(0, 600));
+  ch.text = jak === 'nahradit' ? x : [ch.text.trimEnd(), x.trim()].filter(Boolean).join('\n\n');
+  ch.ai = jak === 'nahradit' ? n.text : [ch.ai, n.text].filter(Boolean).join('\n\n');
+  if (jak === 'cast') { zmena(); kresli(); return hlas('Připsáno. Návrh tu zůstává, dokud ho nezahodíš.'); }
+  ch.navrh = null; ch.checked = ''; zmena(); kresli();
+  if (Nast.data.autoCheck && sKlicem()) await zkontroluj(ch, b);
+}
+
+// ---------- přístupové údaje ----------
+const TAJNE = ['claudeKey', 'geminiKey', 'ghToken', 'serverHeslo'];
+
+// ---------- začernění screenshotů ----------
+async function zacerni(n) {
+  const img = new Image(); img.src = 'data:image/jpeg;base64,' + fotky[n]; await img.decode();
+  const cekam = okno({ nadpis: 'Začernit údaje', telo: '<p class="s">Táhni prstem nebo myší přes to, co AI nemá vidět. Začerní se to natrvalo ještě před odesláním.</p><div class="platno"><canvas id="platno"></canvas></div>', akce: [['ok', 'Uložit', 'hl'], ['', 'Zrušit', 't']] });
+  const c = document.getElementById('platno'), x = c.getContext('2d'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  let r = [], od = null; const bod = ev => { const q = c.getBoundingClientRect(); return [(ev.clientX - q.left) * c.width / q.width, (ev.clientY - q.top) * c.height / q.height]; };
+  const kr = () => { x.drawImage(img, 0, 0); x.fillStyle = '#000'; for (const [a, b, w, h] of r) x.fillRect(a, b, w, h); }; kr();
+  c.onpointerdown = ev => { ev.preventDefault(); c.setPointerCapture(ev.pointerId); od = bod(ev); r.push([...od, 0, 0]); };
+  c.onpointermove = ev => { if (!od) return; const p = bod(ev); r[r.length - 1] = [Math.min(od[0], p[0]), Math.min(od[1], p[1]), Math.abs(p[0] - od[0]), Math.abs(p[1] - od[1])]; kr(); };
+  c.onpointerup = c.onpointercancel = () => { od = null; };
+  if (await cekam === 'ok') { fotky[n] = c.toDataURL('image/jpeg', 0.85).split(',')[1]; kresli(); }
+}
+async function zacerniHoru() { // lišta se jménem a fotkou bývá v horních 13 % screenshotu
+  for (let i = 0; i < fotky.length; i++) { const img = new Image(); img.src = 'data:image/jpeg;base64,' + fotky[i]; await img.decode(); const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height * 0.13); fotky[i] = c.toDataURL('image/jpeg', 0.85).split(',')[1]; }
+  kresli(); hlas('Horní pruh je začerněný. Zkontroluj náhledy, jestli to stačí.');
+}
+
+// ---------- Nastavení: koš, snímky, verze ----------
+let snimky = null;
+async function nactiSnimky() { if (bezUloziste) return; snimky = (await Uloziste.vse('snimek:')).map(([k, x]) => ({ k, at: x.at, proc: x.proc, slov: x.stav.books.reduce((s, b) => s + b.chapters.reduce((q, c) => q + slova(c.text).length, 0), 0) })).sort((a, b) => b.at - a.at); if (T === 'nastaveni' && !DLG.open) kresli(); }
+const cas = x => new Date(x).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+function ochranaHtml() {
+  return `<section class="sek"><h2>Koš</h2>${S.kos.length ? `<details><summary>Smazané věci (${S.kos.length})</summary><ul class="radky in">${S.kos.map(x => `<li class="lista mezi"><span class="roste"><b>${e(x.nazev)}</b><br><span class="s">${TYP_KOSE[x.typ]}, ${cas(x.at)}</span></span><button class="b" data-a="z-kose" data-id="${x.id}">Vrátit</button><button class="b t zle" data-a="natrvalo" data-id="${x.id}">Smazat natrvalo</button></li>`).join('')}</ul><button class="b t zle" data-a="vysyp">Vysypat koš</button></details>` : '<p class="s">Prázdný. Co smažeš, najdeš tady, dokud koš sama nevysypeš.</p>'}</section>
+<section class="sek"><h2>Verze a snímky</h2><div class="dva">${sel('na.verzePo', 'Uložit verzi kapitoly při psaní', [[5, 'Každých 5 minut'], [10, 'Každých 10 minut'], [30, 'Každých 30 minut']])}${sel('na.maxVerzi', 'Kolik verzí u kapitoly držet', [[50, '50'], [200, '200'], [0, 'Všechny']])}</div>
+<details><summary>Snímky celého stavu${snimky ? ` (${snimky.length})` : ''}</summary><div class="in"><p class="s">Vznikají jednou denně a před každou obnovou, načtením nebo spojením.</p>${(snimky || []).length ? `<ul class="radky">${snimky.map(x => `<li class="lista mezi"><span class="roste">${cas(x.at)}<br><span class="s">${e(x.proc)}, ${cislo(x.slov)} slov</span></span><button class="b" data-a="snimek-obnov" data-q="${e(x.k)}">Vrátit se k němu</button></li>`).join('')}</ul>` : '<p class="s">Zatím žádný.</p>'}<div><button class="b" data-a="snimek-ted">Udělat snímek teď</button></div></div></details></section>`;
+}
+
 // Obrazovky a ovládání.
-let logCas = 0, S = novyStav(), T = 'psani', chId = null, postavaId = null, talkId = null, fotky = [], prace = null, ulozeno = true, uklada = 0, bezUloziste = false, zalohaStav = '', zalohaCas = 0;
+let logCas = 0, S = novyStav(), T = 'psani', chId = null, postavaId = null, talkId = null, fotky = [], prace = null;
 const V = document.getElementById('v'), NAV = document.getElementById('nav'), STAV = document.getElementById('stav'), DLG = document.getElementById('dlg');
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kniha = () => S.books.find(b => b.id === S.current) || S.books[0];
@@ -795,46 +1143,16 @@ const cislo = n => Math.round(n).toLocaleString('cs-CZ');
 const maHlas = () => slova(S.voice.samples.map(s => s.text).join(' ')).length;
 
 // ---------- ukládání ----------
-function zmena() { S.rev++; { const b = kniha(), d = new Date().toISOString().slice(0, 10); clearTimeout(logCas); logCas = setTimeout(() => { b.log[d] = b.chapters.reduce((s, c) => s + slova(c.text).length, 0); }, 400); } ulozeno = false; clearTimeout(uklada); uklada = setTimeout(uloz, 500); if (Zaloha.zapnuta() && zalohaStav !== 'konflikt') { clearTimeout(zalohaCas); zalohaCas = setTimeout(() => zalohuj(), 60000); } }
-async function uloz() {
-  clearTimeout(uklada);
-  if (ulozeno || bezUloziste) return;
-  const rev = S.rev;
-  try { await DB.set('stav', S); if (rev === S.rev) ulozeno = true; } catch { hlas('Ukládání selhalo. Stáhni si zálohu v Nastavení, ať o text nepřijdeš.', 15000); }
-}
-async function zalohuj(prepsat, rucne) {
-  clearTimeout(zalohaCas);
-  if (!Zaloha.zapnuta() || prace) { if (rucne) hlas('Nejdřív nech AI dokončit práci.'); return; }
-  try {
-    await uloz(); // na GitHubu nesmí být nic, co ještě není tady
-    const v = await Zaloha.nahraj(S, prepsat);
-    zalohaStav = v;
-    if (v === 'konflikt') resKonflikt(); else if (rucne) hlas('Záloha je na GitHubu.');
-  } catch (x) { zalohaStav = x.message; hlas('Záloha se nepovedla. ' + x.message, 9000); }
-  if (T === 'nastaveni') kresli();
-}
-async function resKonflikt() {
-  const v = await okno({ nadpis: 'Na GitHubu je jiná verze', telo: '<p>Nejspíš jsi psala na jiném zařízení. Vyber, která verze platí. Ta druhá se přepíše, tak si tuhle pro jistotu nejdřív stáhni v Nastavení, jestli si nejsi jistá.</p>', akce: [['vzdalena', 'Vzít verzi z GitHubu', 'hl'], ['mistni', 'Nechat tuhle a přepsat GitHub'], ['', 'Rozhodnout později', 't']] });
-  if (v === 'vzdalena') await obnovZGitHubu(); else if (v === 'mistni') await zalohuj(true, true);
-}
-async function obnovZGitHubu() {
-  try {
-    const r = await Zaloha.stahni();
-    if (!r) return hlas('Na GitHubu zatím žádná záloha není.');
-    S = r.stav; Nast.data.ghSha = r.sha; Nast.data.ghRev = S.rev; Nast.save(); chId = null; postavaId = null; ulozeno = false; zalohaStav = 'ok'; await uloz(); kresli(); hlas('Kniha je načtená z GitHubu.');
-  } catch (x) { hlas(x.message, 9000); }
-}
-
 // ---------- hlášky a okna ----------
 let hlaska = null, hlaskaCas = 0;
 function hlas(t, ms = 4500, akce) { hlaska = { t, akce }; clearTimeout(hlaskaCas); hlaskaCas = setTimeout(() => { hlaska = null; kresliStav(); }, ms); kresliStav(); }
 function kresliStav() {
   STAV.innerHTML = (hlaska ? `<div><span>${e(hlaska.t)}</span>${hlaska.akce ? `<button data-a="hlaska-akce">${e(hlaska.akce[0])}</button>` : ''}</div>` : '') + (prace ? `<div><span class="toc"></span><span>${e(prace.popis)}</span><button data-a="stop">Zastavit</button></div>` : '');
 }
-function okno({ nadpis, telo, akce }) {
+function okno({ nadpis, telo, akce, bezEsc }) {
   return new Promise(ok => {
     DLG.innerHTML = `<form method="dialog"><h2>${e(nadpis)}</h2>${telo}<div class="lista">${akce.map(([v, t, c]) => `<button class="b ${c || ''}" value="${v}">${e(t)}</button>`).join('')}</div></form>`;
-    DLG.returnValue = '';
+    DLG.returnValue = ''; DLG.oncancel = ev => { if (bezEsc) ev.preventDefault(); };
     DLG.onclose = () => ok(DLG.returnValue);
     DLG.showModal();
   });
@@ -842,7 +1160,7 @@ function okno({ nadpis, telo, akce }) {
 const potvrd = async (nadpis, text, ano) => (await okno({ nadpis, telo: `<p>${e(text)}</p>`, akce: [['ano', ano, 'zle'], ['', 'Nechat být', 't']] })) === 'ano';
 
 // ---------- AI ----------
-const sKlicem = () => (Nast.data.provider === 'claude' && Nast.data.claudeKey) || (Nast.data.provider === 'gemini' && Nast.data.geminiKey);
+const sKlicem = () => (Nast.data.provider === 'server' && Nast.data.serverUrl && Nast.data.serverHeslo) || (Nast.data.provider === 'claude' && Nast.data.claudeKey) || (Nast.data.provider === 'gemini' && Nast.data.geminiKey);
 async function rucne(p, popis) {
   const cele = `${p.system}\n\n=====\n\n${p.user}`;
   const cekam = okno({
@@ -859,19 +1177,21 @@ async function rucne(p, popis) {
   return odp.value.trim();
 }
 // vrací text nebo objekt; null = zrušeno nebo chyba (uživatelka už ví proč)
-async function ai(p, { popis, json, psat, onText }) {
+async function ai(p, { popis, json, psat, onText, navrh }) {
+  useknuto = false;
+  if (neaktivni) return null;
   if (prace) { hlas('AI ještě pracuje na předchozí věci.'); return null; }
   if (Nast.data.provider !== 'rucne' && !sKlicem()) { hlas('Chybí klíč k AI. Vlož ho v Nastavení.', 7000, ['Otevřít', () => jdi('nastaveni')]); return null; }
-  if (Nast.data.provider === 'claude' && +Nast.data.limit > 0 && Nast.data.month === new Date().toISOString().slice(0, 7) && Nast.data.spent >= +Nast.data.limit) { hlas(`Tenhle měsíc jsi dosáhla svého limitu ${Nast.data.limit} dolarů. Změníš ho v Nastavení.`, 9000, ['Otevřít', () => jdi('nastaveni')]); return null; }
+  if (Nast.data.provider !== 'gemini' && Nast.data.provider !== 'rucne' && +Nast.data.limit > 0 && Nast.data.month === new Date().toISOString().slice(0, 7) && Nast.data.spent >= +Nast.data.limit) { hlas(`Tenhle měsíc jsi dosáhla svého limitu ${Nast.data.limit} dolarů. Změníš ho v Nastavení.`, 9000, ['Otevřít', () => jdi('nastaveni')]); return null; }
   const ctl = new AbortController();
-  prace = { popis, ctl }; kresliStav(); zamkni();
+  prace = { popis, ctl, navrh }; if (navrh) kresli(); kresliStav(); zamkni();
   try {
     for (let pokus = 0; ; pokus++) {
       let o;
       if (!sKlicem()) { const t = await rucne(p, popis); if (t == null) return null; o = { out: t, konec: '' }; }
-      else o = Nast.data.provider === 'claude' ? await claude(p, psat ? Nast.data.writeModel : Nast.data.checkModel, ctl.signal, onText) : await gemini(p, ctl.signal, onText);
+      else o = Nast.data.provider !== 'gemini' ? await claude(p, psat ? Nast.data.writeModel : Nast.data.checkModel, ctl.signal, onText) : await gemini(p, ctl.signal, onText);
       if (o.konec === 'odmitnuto') { hlas('AI tenhle text odmítla napsat nebo posoudit. Zkus zadání zmírnit nebo přeformulovat.', 9000); return null; }
-      if (!json) { if (o.konec === 'useknuto') hlas('Text byl moc dlouhý a skončil v půlce. Pokračuj tlačítkem Připsat na konec.', 9000); return o.out.trim() || null; }
+      if (!json) { if (o.konec === 'useknuto') { useknuto = true; hlas('Text byl moc dlouhý a skončil v půlce. Přijmi, co se ti hodí, a pokračuj tlačítkem Připsat na konec.', 9000); } return o.out.trim() || null; }
       try { return ctiJson(o.out); } catch {
         if (pokus || !sKlicem()) { hlas('AI odpověděla v jiném tvaru, než aplikace čeká. Zkus to ještě jednou.', 8000); return null; }
         p = { ...p, user: p.user + '\n\nPozor: vrať opravdu jen platný JSON v zadaném tvaru, uvozovky uvnitř textů zapiš jako \\".' };
@@ -884,12 +1204,10 @@ async function ai(p, { popis, json, psat, onText }) {
 }
 function zamkni() { document.querySelectorAll('[data-ai]').forEach(b => { b.disabled = !!prace || 'malo' in b.dataset; }); }
 
-function verze(ch, duvod) { if (!ch.text.trim() || (ch.versions[0] && ch.versions[0].text === ch.text)) return; ch.versions.unshift({ text: ch.text, at: Date.now(), why: duvod }); ch.versions.length = Math.min(ch.versions.length, 12); }
-
 async function napis(pripsat) {
   const b = kniha(), ch = kap();
   if (!ch.brief.trim()) { hlas('Nejdřív napiš nebo nadiktuj, co se v kapitole stane.'); document.querySelector('[data-b="ch.brief"]').focus(); return; }
-  if (!pripsat && ch.text.trim() && !await potvrd('Napsat kapitolu znovu?', 'Současný text se nahradí novým. Starý najdeš pod textem ve Starších verzích.', 'Napsat znovu')) return;
+  if (ch.navrh && !await potvrd('Napsat nový návrh?', 'V kapitole už jeden návrh čeká. Ten starý půjde do koše.', 'Napsat nový')) return;
   if (Nast.data.preCheck && sKlicem()) {
     const r = await ai(PROMPTY.zadani(b, S.voice, ch), { popis: 'Kontroluju, jestli zadání dává smysl', json: true });
     if (!r) return;
@@ -900,16 +1218,17 @@ async function napis(pripsat) {
     }
   }
   const delka = +(document.getElementById('delka') || {}).value || 1200;
-  const zaklad = pripsat ? ch.text.trimEnd() + '\n\n' : '';
-  const puvodni = ch.text;
-  const ukaz = t => { ch.text = zaklad + t; const x = document.getElementById('text'); if (x && kap() === ch && T === 'psani') { x.value = ch.text; vyska(x); } };
-  verze(ch, pripsat ? 'před připsáním' : 'před novým psaním');
-  const p = PROMPTY.psani(b, S.voice, ch, { delka, pripsat });
-  const tx = document.getElementById('text'); if (tx) tx.readOnly = true;
-  const o = await ai(p, { popis: `Píšu: ${nazev(b, ch)}`, psat: true, onText: ukaz });
-  if (o) { ukaz(o); ch.ai = pripsat ? `${ch.ai}\n\n${o}` : o; } else if (ch.text === zaklad) ch.text = puvodni;
-  ch.checked = ''; zmena(); kresli();
-  if (o && Nast.data.autoCheck && sKlicem()) await zkontroluj(ch, b);
+  if (ch.navrh) doKose('navrh', ch.navrh, { kapitola: ch.id });
+  const p = PROMPTY.psani(b, S.voice, ch, { delka, pripsat }), n = ch.navrh = { text: '', at: Date.now(), hotovo: false, pripsat }, prazdna = !ch.text.trim();
+  let posl = Date.now();
+  // píše se vedle, rukopisu se to nedotkne
+  const o = await ai(p, { popis: `Píšu návrh: ${nazev(b, ch)}`, psat: true, navrh: n, onText: t => {
+    n.text = t; const x = document.getElementById('nav-text'); if (x && kap() === ch && T === 'psani') { x.value = t; vyska(x); }
+    if (Date.now() - posl > 4000) { posl = Date.now(); zmena(); }
+  } });
+  if (o) { n.text = o; n.hotovo = !useknuto; } else if (!n.text.trim()) ch.navrh = null;
+  zmena(); kresli();
+  if (o && n.hotovo && prazdna && !ch.text.trim() && ch.navrh === n) await prijmiNavrh(ch, 'nahradit');
 }
 
 async function zkontroluj(ch = kap(), b = kniha()) {
@@ -1030,6 +1349,7 @@ ${start ? `<div class="upoz cele"><h2>Než začneš psát</h2><p>AI píše tak d
 <textarea class="text" id="text" data-b="ch.text" aria-label="Text kapitoly" placeholder="Tady se objeví text. Můžeš do něj kdykoli psát i sama." spellcheck="true" lang="cs">${e(ch.text)}</textarea>
 <p class="s" id="pocty">${pocty(ch.text)}</p>
 </article>
+${navrhHtml(ch)}
 <div class="lista"><button class="b" data-ai data-a="prepis">Přepsat označené</button><button class="b" data-a="poznamka">Poznámka k označenému</button><button class="b" data-ai data-a="korektura">Korektura</button><button class="b" data-a="do-hlasu">Označené přidat do mého hlasu</button><button class="b" data-a="klid">Psát bez rušení</button></div>
 <button class="b konec-klidu" data-a="klid">Konec psaní bez rušení</button>
 ${ch.versions.length ? `<details><summary>Starší verze (${ch.versions.length})</summary><ul class="radky in">${ch.versions.map((v, n) => `<li class="lista mezi"><span>${new Date(v.at).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}, ${e(v.why)}<br><span class="s">${cislo(slova(v.text).length)} slov</span></span><button class="b" data-a="porovnej" data-n="${n}">Porovnat</button></li>`).join('')}</ul></details>` : ''}
@@ -1113,17 +1433,23 @@ ${Object.entries(TECHNIKY).map(([k, t]) => sel(`te.${k}`, t.jmeno, [[0, 'Nic'], 
     const d = Nast.data, b = kniha();
     return `<div class="sloup"><h1>Nastavení</h1>
 <section class="sek"><h2>Vzhled</h2>${sel('na.theme', 'Barvy', [['auto', 'Podle telefonu nebo počítače'], ['light', 'Světlé'], ['dark', 'Tmavé'], ['evening', 'Večerní, teplé']])}</section>
-<section class="sek"><h2>AI</h2>${sel('na.provider', 'Čím se píše', [['rucne', 'Bez klíče, přes schránku'], ['claude', 'Claude s vlastním klíčem'], ['gemini', 'Google Gemini s vlastním klíčem']])}
+<section class="sek"><h2>AI</h2>${sel('na.provider', 'Čím se píše', [['rucne', 'Bez klíče, přes schránku'], ['server', 'Claude přes můj server (nejbezpečnější)'], ['claude', 'Claude s klíčem v prohlížeči'], ['gemini', 'Google Gemini s vlastním klíčem']])}
 ${d.provider === 'rucne' ? '<p>Nic neplatíš navíc. Aplikace připraví zadání, ty ho vložíš do chatu s Claude a odpověď vložíš zpátky. Všechno funguje, jen je to o pár klepnutí delší a kontrola se po psaní nespustí sama.</p>' : ''}
-${d.provider === 'claude' ? `<p>Klíč si vytvoříš na <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>. Platí se podle spotřeby a zvlášť od předplatného Claude. Nastav si tam měsíční limit.</p><label class="p">Klíč k API<input type="password" data-b="na.claudeKey" value="${e(d.claudeKey)}" autocomplete="off" placeholder="sk-ant-"></label><div class="dva">${sel('na.writeModel', 'Píše', [['claude-opus-5-6', 'Opus 5.6, nejlepší poměr'], ['claude-sonnet-5-6', 'Sonnet 5.6, poloviční cena'], ['claude-fable-5-2', 'Fable 5.2, dvojnásobná cena']])}${sel('na.checkModel', 'Kontroluje', [['claude-sonnet-5-6', 'Sonnet 5.6'], ['claude-opus-5-6', 'Opus 5.6, dvojnásobná cena'], ['claude-haiku-5-5', 'Haiku 5.5, nejlevnější']])}</div>${inp('na.limit', 'Měsíční limit v dolarech', 'Po dosažení se AI zastaví. Nula znamená bez limitu.')}<p class="s">Tenhle měsíc zhruba ${d.spent.toLocaleString('cs-CZ', { maximumFractionDigits: 2, minimumFractionDigits: 2 })} dolaru. Přesné číslo je v konzoli.</p>` : ''}
+${d.provider === 'server' ? `<p>Klíč ke Claude leží na tvém serveru u Cloudflare a do prohlížeče se nikdy nedostane. Tady je jen heslo k serveru, které jde kdykoli změnit. Jak server založit, je v návodu <a href="https://github.com/lucieannabartova-prog/psani-knihy/tree/main/server" target="_blank" rel="noopener">ve složce server</a>.</p>${inp('na.serverUrl', 'Adresa serveru', '', 'https://mezi-radky.jmeno.workers.dev')}<label class="p">Heslo k serveru<input type="password" data-b="na.serverHeslo" value="${e(d.serverHeslo)}" autocomplete="off"></label>` : ''}
+${d.provider === 'claude' ? `<p>Klíč si vytvoříš na <a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a>. Platí se podle spotřeby a zvlášť od předplatného Claude. Nastav si tam měsíční limit.</p><label class="p">Klíč k API<input type="password" data-b="na.claudeKey" value="${e(d.claudeKey)}" autocomplete="off" placeholder="sk-ant-"></label>` : ''}
+${d.provider === 'claude' || d.provider === 'server' ? `<div class="dva">${sel('na.writeModel', 'Píše', [['claude-opus-5-6', 'Opus 5.6, nejlepší poměr'], ['claude-sonnet-5-6', 'Sonnet 5.6, poloviční cena'], ['claude-fable-5-2', 'Fable 5.2, dvojnásobná cena']])}${sel('na.checkModel', 'Kontroluje', [['claude-sonnet-5-6', 'Sonnet 5.6'], ['claude-opus-5-6', 'Opus 5.6, dvojnásobná cena'], ['claude-haiku-5-5', 'Haiku 5.5, nejlevnější']])}</div>${inp('na.limit', 'Měsíční limit v dolarech', 'Po dosažení se AI zastaví. Nula znamená bez limitu.')}<p class="s">Tenhle měsíc zhruba ${d.spent.toLocaleString('cs-CZ', { maximumFractionDigits: 2, minimumFractionDigits: 2 })} dolaru. Přesné číslo je v konzoli.</p>` : ''}
 ${d.provider === 'gemini' ? `<p>Klíč si vytvoříš v <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studiu</a>. Má bezplatnou úroveň, ale Google podle svého ceníku smí texty z ní používat ke zlepšování svých produktů. U rukopisu si to rozmysli.</p><label class="p">Klíč k API<input type="password" data-b="na.geminiKey" value="${e(d.geminiKey)}" autocomplete="off"></label>${inp('na.geminiModel', 'Model')}` : ''}
-${d.provider !== 'rucne' ? '<p class="s">Klíč zůstává jen v tomhle prohlížeči a posílá se jen té službě, ke které patří. Do zálohy se neukládá.</p>' + zas('na.preCheck', 'Zkontrolovat zadání před psaním', 'Zlomený kotník a patnáct kilometrů odhalí dřív, než z toho vznikne kapitola.') + zas('na.autoCheck', 'Po napsání hned zkontrolovat a zapsat do osnovy', 'Když to vypneš, spustíš kontrolu tlačítkem.') : ''}</section>
+${d.provider !== 'rucne' ? '' + zas('na.preCheck', 'Zkontrolovat zadání před psaním', 'Zlomený kotník a patnáct kilometrů odhalí dřív, než z toho vznikne kapitola.') + zas('na.autoCheck', 'Po napsání hned zkontrolovat a zapsat do osnovy', 'Když to vypneš, spustíš kontrolu tlačítkem.') : ''}</section>
+<section class="sek"><h2>Přístupové údaje</h2>${sel('na.pamatovat', 'Klíče, tokeny a hesla', [['relace', 'Zapomenout po zavření aplikace'], ['trvale', 'Pamatovat v tomhle prohlížeči']])}
+${d.pamatovat === 'trvale' ? '<p class="upoz">Uložené údaje si může přečíst každý, kdo se dostane k tvému odemčenému zařízení, škodlivé rozšíření prohlížeče a jakákoli další stránka na adrese lucieannabartova-prog.github.io. Nastav si u poskytovatele nízký měsíční limit.</p>' : '<p class="s">Po zavření je zadáš znovu. Bez tokenu se do té doby nezálohuje na GitHub.</p>'}
+<p class="s">Údaje jdou jen té službě, ke které patří. V záloze ani ve snímcích nejsou.</p><div><button class="b zle" data-a="smaz-klice"${TAJNE.some(k => d[k]) ? '' : ' disabled'}>Smazat všechny přístupové údaje</button></div></section>
 <section class="sek"><h2>Co se kam posílá</h2><p>Aplikace nemá vlastní server a nic nesdílí. Když použiješ AI, odejde jí to, co k úkolu potřebuje: ukázky tvého hlasu, karty postav, osnova a kapitola, u posudku knihy celý text. Jak s tím nakládá, určují podmínky té služby. Psaní, karty, osnova i stahování fungují i bez AI a bez internetu.</p></section>
-<section class="sek"><h2>Záloha</h2><p>Kniha je uložená jen v tomhle prohlížeči. Když smažeš jeho data nebo ztratíš telefon, bez zálohy o ni přijdeš.</p><div class="lista"><button class="b hl" data-a="zaloha">Stáhnout zálohu</button><button class="b" data-a="obnova">Nahrát zálohu</button><input type="file" id="soubor" accept=".json,application/json" hidden></div>
+<section class="sek"><h2>Záloha</h2><p>Kniha je uložená jen v tomhle prohlížeči. Když smažeš jeho data nebo ztratíš telefon, bez zálohy o ni přijdeš.</p><div class="lista"><button class="b hl" data-a="zaloha">Stáhnout úplnou zálohu</button><button class="b" data-a="zaloha-mala">Stáhnout bez starších verzí</button><button class="b" data-a="obnova">Nahrát zálohu</button><input type="file" id="soubor" accept=".json,application/json" hidden></div>
 <details${d.ghRepo ? ' open' : ''}><summary>Automatická záloha na GitHub</summary><div class="in"><p>Minutu po poslední změně se kniha sama uloží do soukromého repozitáře. Na druhém zařízení ji odtud načteš.</p>
 <ol><li>Na GitHubu založ <b>soukromý</b> repozitář, třeba kniha-zaloha.</li><li>V <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">nastavení tokenů</a> vytvoř token jen pro tenhle repozitář s právem Contents: Read and write.</li><li>Obojí vlož sem.</li></ol>
 ${inp('na.ghRepo', 'Repozitář', '', 'lucie/kniha-zaloha')}<label class="p">Token<input type="password" data-b="na.ghToken" value="${e(d.ghToken)}" autocomplete="off" placeholder="github_pat_"></label>
 <div class="lista"><button class="b" data-a="gh-uloz">Zálohovat teď</button><button class="b" data-a="gh-nacti">Načíst z GitHubu</button></div>${zalohaStav && zalohaStav !== 'ok' && zalohaStav !== 'konflikt' ? `<p class="upoz">${e(zalohaStav)}</p>` : ''}</div></details></section>
+${ochranaHtml()}
 <section class="sek"><h2>Knihy</h2><ul class="radky">${S.books.map(x => `<li class="lista mezi"><span class="roste"><b>${e(x.title || 'Bez názvu')}</b>${x === b ? ' <span class="s">otevřená</span>' : ''}</span>${x === b ? '' : `<button class="b" data-a="kniha" data-id="${x.id}">Otevřít</button>`}${S.books.length > 1 ? `<button class="b t zle" data-a="smaz-knihu" data-id="${x.id}">Smazat</button>` : ''}</li>`).join('')}</ul><div><button class="b" data-a="nova-kniha">Nová kniha</button></div></section></div>`;
   },
 };
@@ -1165,7 +1491,8 @@ function konverzaceHtml() {
   if (!t) return `<div class="sloup">${zpet}<h1>Screenshoty konverzace</h1>
 <section class="sek"><p>Vyber je v pořadí, jak šly za sebou. Najednou jich může být 12. Obrázky se nikam neukládají, zůstane jen přepis.</p>
 <div><button class="b${fotky.length ? '' : ' hl'}" data-a="vyber-fotky">${fotky.length ? 'Přidat další' : 'Vybrat screenshoty'}</button><input type="file" id="fotky" accept="image/*" multiple hidden></div>
-${fotky.length ? `<div class="fotky">${fotky.map((f, i) => `<figure><img src="data:image/jpeg;base64,${f}" alt="Screenshot ${i + 1}"><button class="b" data-a="smaz-fotku" data-n="${i}" aria-label="Odebrat screenshot ${i + 1}">Odebrat</button></figure>`).join('')}</div>
+${fotky.length ? `<div class="fotky">${fotky.map((f, i) => `<figure><img src="data:image/jpeg;base64,${f}" alt="Screenshot ${i + 1}"><button class="b" data-a="zacerni" data-n="${i}">Začernit</button><button class="b" data-a="smaz-fotku" data-n="${i}" aria-label="Odebrat screenshot ${i + 1}">Odebrat</button></figure>`).join('')}</div>
+<div class="upoz"><h3>Než je odešleš</h3><p>Na screenshotech bývají jména, fotky, čísla a zprávy lidí, kteří o tom nevědí. Začerni, co AI vidět nemusí.</p><div class="lista"><button class="b" data-a="zacerni-horu">Začernit horní pruh se jménem na všech</button></div><label class="zas"><input type="checkbox" id="anonym" checked><span>Skutečná jména v přepisu nahradit vymyšlenými</span></label></div>
 <div class="dva"><label class="p">Moje zprávy jsou<select id="strana"><option value="vpravo">Vpravo</option><option value="vlevo">Vlevo</option></select></label><label class="p">Jméno druhého člověka<input id="kdo" placeholder="Nemusí být"></label></div>
 <div><button class="b hl" data-ai data-a="precti-fotky">Přečíst konverzaci</button></div>` : ''}
 <p class="s">Screenshoty uvidí AI, kterou máš nastavenou. Lidé o tom, že jsou předlohou, nejspíš nevědí, proto postavy dostanou jiné jméno. Než knihu někomu ukážeš, změň i to, podle čeho by se poznali.</p></section></div>`;
@@ -1186,7 +1513,7 @@ const TITULY = { psani: 'Psaní', postavy: 'Postavy', osnova: 'Osnova', napady: 
 const DOLE = ['psani', 'postavy', 'osnova', 'napady', 'vice'];
 function kresliNav() {
   const b = kniha();
-  NAV.innerHTML = `<div class="znacka">${e(b.title || 'Moje kniha')}</div>` + Object.keys(TITULY).map(k => `<button data-a="jdi" data-t="${k}" class="${k === 'vice' ? 'jenmob' : DOLE.includes(k) ? '' : 'jenpc'}"${T === k || (k === 'vice' && !DOLE.includes(T)) ? ' aria-current="page"' : ''}>${IK[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>` : ''}${TITULY[k]}</button>${k === 'psani' ? `<div class="kap">${b.chapters.map(c => `<button draggable="true" data-a="otevri-kap" data-id="${c.id}"${T === 'psani' && c === kap() ? ' aria-current="page"' : ''}>${e(nazev(b, c))}</button>`).join('')}<button data-a="nova-kap">+ Nová kapitola</button></div>` : ''}`).join('');
+  NAV.innerHTML = `<div class="znacka">${e(b.title || 'Moje kniha')}</div><div class="ulozeni" id="ulozeni" role="status"></div>` + Object.keys(TITULY).map(k => `<button data-a="jdi" data-t="${k}" class="${k === 'vice' ? 'jenmob' : DOLE.includes(k) ? '' : 'jenpc'}"${T === k || (k === 'vice' && !DOLE.includes(T)) ? ' aria-current="page"' : ''}>${IK[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${IK[k]}</svg>` : ''}${TITULY[k]}</button>${k === 'psani' ? `<div class="kap">${b.chapters.map(c => `<button draggable="true" data-a="otevri-kap" data-id="${c.id}"${T === 'psani' && c === kap() ? ' aria-current="page"' : ''}>${e(nazev(b, c))}</button>`).join('')}<button data-a="nova-kap">+ Nová kapitola</button></div>` : ''}`).join('');
 }
 function vyska(t) { if (CSS.supports('field-sizing', 'content')) return; const y = scrollY; t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; scrollTo(0, y); }
 function kresli() {
@@ -1200,9 +1527,9 @@ function kresli() {
   V.dataset.t = T;
   V.querySelectorAll('textarea').forEach(vyska);
   V.querySelectorAll('.chat').forEach(x => { x.scrollTop = x.scrollHeight; });
-  kresliNav(); zamkni(); scrollTo(0, y);
+  kresliNav(); kresliUlozeni(); zamkni(); scrollTo(0, y);
 }
-function jdi(t) { T = t; if (t !== 'postavy') postavaId = null; talkId = null; kresli(); scrollTo(0, 0); }
+function jdi(t) { if (t === 'nastaveni') nactiSnimky(); T = t; if (t !== 'postavy') postavaId = null; talkId = null; kresli(); scrollTo(0, 0); }
 
 function skoc(uryvek, od) {
   const t = document.getElementById('text'), m = od == null ? najdi(t.value, uryvek) : [od, od + uryvek.length];
@@ -1218,6 +1545,15 @@ function novaKap(o = {}, za) { const b = kniha(), c = { ...novaKapitola(), ...o 
 
 const AKCE = {
   jdi: d => jdi(d.t),
+  'navrh-ber': d => (prace ? hlas('AI ještě pracuje.') : prijmiNavrh(kap(), d.q)),
+  'navrh-zahod': () => { const c = kap(); doKose('navrh', c.navrh, { kapitola: c.id }); c.navrh = null; zmena(); kresli(); },
+  'navrh-porovnej': () => { const c = kap(); okno({ nadpis: 'Tvůj text a návrh', telo: `<p class="s"><del>Přeškrtnuté</del> je jen u tebe, <ins>podtržené</ins> jen v návrhu.</p><div class="rozdil">${rozdil(c.text, document.getElementById('nav-text').value)}</div>`, akce: [['', 'Zavřít', 't']] }); },
+  'z-kose': d => zKose(d.id),
+  natrvalo: async d => { if (!await potvrd('Smazat natrvalo?', 'Tohle už vrátit nepůjde.', 'Smazat natrvalo')) return; S.kos = S.kos.filter(x => x.id !== d.id); zmena(); kresli(); },
+  vysyp: async () => { if (!await potvrd('Vysypat koš?', `Natrvalo zmizí všechno, co v něm je (${S.kos.length}).`, 'Vysypat')) return; const ids = S.kos.flatMap(x => x.typ === 'kapitola' ? [x.data.id] : x.typ === 'kniha' ? x.data.chapters.map(c => c.id) : []); S.kos = []; zmena(); await uloz(); for (const i of ids) await Uloziste.smaz('verze:' + i).catch(() => {}); kresli(); },
+  'snimek-ted': async () => { await snimek('udělaný ručně'); await nactiSnimky(); hlas('Snímek je uložený.'); },
+  'snimek-obnov': async d => { if (prace) return hlas('Nejdřív nech AI dokončit práci.'); const x = await DB.get(d.q); if (!x || !await potvrd('Vrátit se k tomuhle snímku?', `Celá aplikace bude vypadat jako ${cas(x.at)}. Současný stav se předtím uloží jako další snímek.`, 'Vrátit se')) return; await nahradStav(x.stav, 'před návratem ke snímku'); await nactiSnimky(); hlas('Jsi zpátky u snímku.'); },
+  'smaz-klice': async () => { if (!await potvrd('Smazat přístupové údaje?', 'Zmizí z tohohle prohlížeče. Kdyby je mohl mít někdo jiný, zruš je i u poskytovatele.', 'Smazat')) return; for (const k of TAJNE) Nast.data[k] = ''; Nast.save(); kresli(); hlas('Přístupové údaje jsou smazané.'); },
   stop: () => prace && prace.ctl.abort(),
   'hlaska-akce': () => { const f = hlaska && hlaska.akce[1]; hlaska = null; kresliStav(); f && f(); },
   'nova-kap': () => novaKap(),
@@ -1238,7 +1574,7 @@ const AKCE = {
   'skoc-text': d => skoc(d.q),
   verze: d => { const c = kap(), v = c.versions[+d.n].text; if (prace) return hlas('Nejdřív nech AI dokončit práci.'); verze(c, 'před vrácením'); c.text = v; zmena(); kresli(); hlas('Starší verze je zpátky.'); },
   'kap-nahoru': () => posun(-1), 'kap-dolu': () => posun(1),
-  async 'smaz-kap'() { const b = kniha(), c = kap(); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if ((c.text.trim() || c.brief.trim()) && !await potvrd(`Smazat „${nazev(b, c)}“?`, 'Smaže se i se staršími verzemi a nepůjde to vrátit.', 'Smazat')) return; b.chapters = b.chapters.filter(x => x !== c); if (!b.chapters.length) b.chapters.push(novaKapitola('1. kapitola')); b.threads = b.threads.filter(t => t.opened !== c.id); b.threads.forEach(t => { if (t.closed === c.id) t.closed = ''; }); chId = null; zmena(); kresli(); },
+  async 'smaz-kap'() { const b = kniha(), c = kap(); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if ((c.text.trim() || c.brief.trim()) && !await potvrd(`Smazat „${nazev(b, c)}“?`, 'Přesune se do koše i se staršími verzemi.', 'Smazat')) return; doKose('kapitola', c, { kde: b.chapters.indexOf(c), nitky: b.threads.filter(t => t.opened === c.id) }); b.chapters = b.chapters.filter(x => x !== c); if (!b.chapters.length) b.chapters.push(novaKapitola('1. kapitola')); b.threads = b.threads.filter(t => t.opened !== c.id); b.threads.forEach(t => { if (t.closed === c.id) t.closed = ''; }); chId = null; zmena(); kresli(); },
   async vetve() { const b = kniha(), c = kap(); if (!c.text.trim() && !c.brief.trim()) return hlas('Nejdřív něco napiš, ať je z čeho pokračovat.'); const r = await ai(PROMPTY.vetve(b, S.voice, c), { popis: 'Vymýšlím, kam to může jít', json: true, psat: true }); if (r) { c.branches = seznam(r.branches).filter(x => x && txt(x.brief)); zmena(); kresli(); } },
   'vezmi-vetev': d => { const b = kniha(), c = kap(), v = c.branches[+d.n]; novaKap({ title: txt(v.title), brief: txt(v.brief) }, b.chapters.indexOf(c)); },
   async posudek() { const b = kniha(), c = kap(); if (!c.text.trim()) return hlas('Kapitola je zatím prázdná.'); const r = await ai(PROMPTY.posudek(b, S.voice, c), { popis: 'Čtu kapitolu jako čtenářka a kritička', json: true }); if (r) { c.review = r; zmena(); kresli(); } },
@@ -1253,14 +1589,20 @@ const AKCE = {
   konverzace: d => { talkId = d.id; kresli(); scrollTo(0, 0); },
   'talk-zpet': () => { talkId = null; fotky = []; kresli(); },
   'vyber-fotky': () => document.getElementById('fotky').click(),
+  zacerni: d => zacerni(+d.n),
+  'zacerni-horu': () => zacerniHoru(),
   'smaz-fotku': d => { fotky.splice(+d.n, 1); kresli(); },
   async 'precti-fotky'() {
-    const b = kniha(), p = { ...PROMPTY.screenshoty({ strana: document.getElementById('strana').value, jmeno: document.getElementById('kdo').value.trim() }), images: fotky };
+    const anonym = document.getElementById('anonym').checked, b = kniha(), p = { ...PROMPTY.screenshoty({ strana: document.getElementById('strana').value, jmeno: document.getElementById('kdo').value.trim() }), images: fotky };
     const r = await ai(p, { popis: 'Čtu konverzaci ze screenshotů', json: true });
     if (!r) return;
     const text = seznam(r.messages).filter(m => m && txt(m.text)).map(m => `${txt(m.who).replace(/:/g, '') || 'Druhý člověk'}: ${txt(m.text)}`).join('\n');
     if (!text) return hlas('Na obrázcích se nenašly žádné zprávy. Zkus ostřejší nebo míň oříznuté screenshoty.', 8000);
     const t = { id: uid(), title: txt(r.title), text, story: txt(r.story), linked: {}, voiced: false, people: seznam(r.people).map(x => ({ name: txt(x.name), fictional_name: txt(x.fictional_name), speech: txt(x.speech), traits: txt(x.traits), relation: txt(x.relation) })) };
+    if (anonym) for (const x of t.people) if (x.name && x.fictional_name && !stejneJmeno(x.name, x.fictional_name)) {
+      const cele = x.name, kusy = [cele, ...cele.split(/\s+/).filter(k => k.length > 2)], nahrad = s => kusy.reduce((q, k) => q.replace(new RegExp(`(?<![\\p{L}])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), x.fictional_name), s);
+      t.text = nahrad(t.text); t.title = nahrad(t.title); t.story = nahrad(t.story); for (const y of t.people) for (const k of ['speech', 'traits', 'relation']) y[k] = nahrad(y[k]); x.name = x.fictional_name;
+    }
     b.talks.push(t); fotky = []; talkId = t.id; T = 'postavy'; zmena(); kresli(); scrollTo(0, 0);
   },
   'talk-hlas': () => { const t = kniha().talks.find(x => x.id === talkId); S.voice.samples.push({ id: uid(), q: `Moje zprávy: ${t.title || 'konverzace'}`, text: zpravyOd(t.text, 'Já') }); t.voiced = true; zmena(); kresli(); hlas('Tvoje zprávy jsou v ukázkách hlasu.'); },
@@ -1274,28 +1616,29 @@ const AKCE = {
     hlas(c.name ? 'Karta je připravená. Projdi ji a doplň, co chybí.' : 'Vymysli postavě jméno a doplň, co chybí.', 7000);
   },
   'talk-kapitola': () => { const t = kniha().talks.find(x => x.id === talkId); if (!t.story.trim()) return hlas('Nejdřív napiš, o co mezi nimi jde.'); novaKap({ title: t.title, brief: t.story }); },
-  async 'smaz-talk'() { const b = kniha(); if (!await potvrd('Smazat konverzaci?', 'Smaže se přepis. Postavy a ukázky hlasu, které z něj vznikly, zůstanou.', 'Smazat')) return; b.talks = b.talks.filter(x => x.id !== talkId); talkId = null; zmena(); kresli(); },
+  async 'smaz-talk'() { const b = kniha(); if (!await potvrd('Smazat konverzaci?', 'Přepis půjde do koše. Postavy a ukázky hlasu, které z něj vznikly, zůstanou.', 'Smazat')) return; doKose('konverzace', b.talks.find(x => x.id === talkId)); b.talks = b.talks.filter(x => x.id !== talkId); talkId = null; zmena(); kresli(); },
   postava: d => { talkId = null; postavaId = d.id; kresli(); scrollTo(0, 0); },
   'postavy-zpet': () => { const b = kniha(); b.characters = b.characters.filter(c => c.name.trim() || c.chat.length || c.draft.trim() || POLE_POSTAVY.some(([k]) => c[k].trim())); postavaId = null; zmena(); kresli(); },
-  async 'smaz-postavu'() { const b = kniha(), c = b.characters.find(x => x.id === postavaId); if (!await potvrd(`Smazat kartu „${c.name || 'Beze jména'}“?`, 'Z textu kapitol postava nezmizí, jen se přestane hlídat.', 'Smazat')) return; b.characters = b.characters.filter(x => x !== c); postavaId = null; zmena(); kresli(); },
+  async 'smaz-postavu'() { const b = kniha(), c = b.characters.find(x => x.id === postavaId); if (!await potvrd(`Smazat kartu „${c.name || 'Beze jména'}“?`, 'Karta půjde do koše. Z textu kapitol postava nezmizí, jen se přestane hlídat.', 'Smazat')) return; doKose('postava', c); b.characters = b.characters.filter(x => x !== c); postavaId = null; zmena(); kresli(); },
   prijmi: d => { const b = kniha(), { id, ...c } = b.suggested.find(x => x.id === d.id); b.suggested = b.suggested.filter(x => x.id !== id); const n = novaPostava(c); b.characters.push(n); postavaId = n.id; zmena(); kresli(); scrollTo(0, 0); },
   odmitni: d => { const b = kniha(); b.suggested = b.suggested.filter(x => x.id !== d.id); zmena(); kresli(); },
   nitka: (d, el) => { kniha().threads.find(t => t.id === d.id).closed = el.checked ? 'rucne' : ''; zmena(); kresli(); },
   'smaz-nitku': d => { const b = kniha(); b.threads = b.threads.filter(t => t.id !== d.id); zmena(); kresli(); },
   'smaz-vi': d => { kniha().known.splice(+d.n, 1); zmena(); kresli(); },
   vzorek: d => { const s = { id: uid(), q: d.q, text: '' }; S.voice.samples.push(s); zmena(); kresli(); V.querySelector(`[data-b="vz.${s.id}.text"]`).focus(); },
-  'smaz-vzorek': async d => { const s = S.voice.samples.find(x => x.id === d.id); if (s.text.trim() && !await potvrd('Smazat ukázku?', 'AI z ní přestane vycházet.', 'Smazat')) return; S.voice.samples = S.voice.samples.filter(x => x !== s); zmena(); kresli(); },
+  'smaz-vzorek': async d => { const s = S.voice.samples.find(x => x.id === d.id); if (s.text.trim() && !await potvrd('Smazat ukázku?', 'AI z ní přestane vycházet.', 'Smazat')) return; if (s.text.trim()) doKose('ukazka', s); S.voice.samples = S.voice.samples.filter(x => x !== s); zmena(); kresli(); },
   async rozbor() { if (maHlas() < 100) return hlas('Na rozbor je potřeba aspoň 100 slov ukázek.'); const r = await ai(PROMPTY.rozborHlasu(S.voice), { popis: 'Poslouchám, jak mluvíš' }); if (r) { S.voice.profile = r; zmena(); kresli(); } },
   async zkouska() { const r = await ai(PROMPTY.zkouskaHlasu(S.voice, document.getElementById('tema').value), { popis: 'Zkouším psát jako ty', psat: true, json: true }); if (r && txt(r.a) && txt(r.b)) { zkouska = r; if (T === 'hlas') kresli(); } },
   docx: () => stahni(jmenoSouboru(kniha().title) + '.docx', docx(kniha())),
   txt: () => { const b = kniha(); stahni(jmenoSouboru(b.title) + '.txt', new Blob([b.title + '\n\n' + b.chapters.filter(c => c.text.trim()).map(c => nazev(b, c) + '\n\n' + c.text).join('\n\n\n')], { type: 'text/plain;charset=utf-8' })); },
-  zaloha: () => stahni(`zaloha-knihy-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify(proZalohu(S), null, 1)], { type: 'application/json' })),
+  zaloha: () => stahni(`zaloha-knihy-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })),
+  'zaloha-mala': () => stahni(`zaloha-knihy-bez-historie-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify(proZalohu(S, true), null, 1)], { type: 'application/json' })),
   obnova: () => document.getElementById('soubor').click(),
   'gh-uloz': () => (Zaloha.zapnuta() ? zalohuj(false, true) : hlas('Vyplň repozitář ve tvaru jméno/repozitář a token.')),
-  async 'gh-nacti'() { if (!Zaloha.zapnuta()) return hlas('Vyplň repozitář ve tvaru jméno/repozitář a token.'); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if (await potvrd('Načíst knihu z GitHubu?', 'Nahradí všechno, co je teď v tomhle prohlížeči.', 'Načíst')) await obnovZGitHubu(); },
+  async 'gh-nacti'() { if (!Zaloha.zapnuta()) return hlas('Vyplň repozitář ve tvaru jméno/repozitář a token.'); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if (await potvrd('Načíst knihu z GitHubu?', 'Nahradí, co je teď v tomhle prohlížeči. Současný stav se předtím uloží do snímků.', 'Načíst')) await obnovZGitHubu(); },
   kniha: d => { if (prace) return hlas('Nejdřív nech AI dokončit práci.'); talkId = null; S.current = d.id; chId = null; zmena(); kresli(); },
   'nova-kniha': () => { if (prace) return hlas('Nejdřív nech AI dokončit práci.'); const b = novaKniha(`Kniha ${S.books.length + 1}`); S.books.push(b); S.current = b.id; chId = null; zmena(); jdi('osnova'); },
-  async 'smaz-knihu'(d) { if (prace) return hlas('Nejdřív nech AI dokončit práci.'); const b = S.books.find(x => x.id === d.id); if (!await potvrd(`Smazat knihu „${b.title}“?`, 'Smažou se všechny kapitoly i postavy a nepůjde to vrátit.', 'Smazat')) return; S.books = S.books.filter(x => x !== b); if (S.current === b.id) S.current = S.books[0].id; chId = null; zmena(); kresli(); },
+  async 'smaz-knihu'(d) { if (prace) return hlas('Nejdřív nech AI dokončit práci.'); const b = S.books.find(x => x.id === d.id); if (!await potvrd(`Smazat knihu „${b.title}“?`, 'Kniha se vším všudy půjde do koše.', 'Smazat')) return; doKose('kniha', b); S.books = S.books.filter(x => x !== b); if (S.current === b.id) S.current = S.books[0].id; chId = null; zmena(); kresli(); },
 };
 
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (b && !b.disabled && b.tagName !== 'SELECT' && AKCE[b.dataset.a]) AKCE[b.dataset.a](b.dataset, b); });
@@ -1304,11 +1647,12 @@ document.addEventListener('input', ev => {
   if (!c) return;
   const [o, k, r] = cil(c);
   if (!o) return;
+  if (c === 'ch.text') prubeznaVerze(o, t.value);
   if (r === 'hl' && PROFIL.includes(k)) zalohaProfilu('ruční úprava', true);
-  o[k] = t.type === 'checkbox' ? t.checked : r === 'cu' ? (t.value === '' ? '' : Math.max(0, Math.min(10, Math.round(+t.value) || 0))) : k === 'target' ? parseInt(t.value.replace(/\D/g, ''), 10) || 0 : ['ghToken', 'claudeKey', 'geminiKey', 'ghRepo'].includes(k) ? t.value.trim() : t.value;
+  o[k] = t.type === 'checkbox' ? t.checked : r === 'cu' ? (t.value === '' ? '' : Math.max(0, Math.min(10, Math.round(+t.value) || 0))) : k === 'target' ? parseInt(t.value.replace(/\D/g, ''), 10) || 0 : [...TAJNE, 'ghRepo', 'serverUrl'].includes(k) ? t.value.trim() : t.value;
   if (t.tagName === 'TEXTAREA') vyska(t);
   if (c === 'ch.text') { document.getElementById('pocty').textContent = pocty(t.value); }
-  if (r === 'na') { if (k === 'ghRepo') Nast.data.ghSha = ''; Nast.save(); if (k === 'provider' || k === 'theme') kresli(); } else zmena();
+  if (r === 'na') { if (k === 'ghRepo') Nast.data.ghSha = ''; Nast.save(); if (k === 'provider' || k === 'theme' || k === 'pamatovat') kresli(); kresliUlozeni(); } else zmena();
   if (c === 'ch.title' || c === 'kn.title') kresliNav();
 });
 document.addEventListener('change', async ev => {
@@ -1321,7 +1665,7 @@ document.addEventListener('change', async ev => {
     if (spatne) hlas('Některé obrázky nejdou otevřít. Zkus je uložit jako JPG nebo PNG.', 7000); else if (vse.length > volno) hlas('Najednou jich může být nejvýš 12, zbytek nahraj zvlášť.', 7000);
   }
   if (t.id === 'soubor' && t.files[0]) {
-    try { const n = doplnStav(JSON.parse(await t.files[0].text())); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if (!await potvrd('Nahrát zálohu?', 'Nahradí všechno, co je teď v tomhle prohlížeči.', 'Nahrát')) return; S = n; chId = null; postavaId = null; zmena(); kresli(); hlas('Záloha je nahraná.'); } catch { hlas('Tenhle soubor není záloha z téhle aplikace.'); } finally { t.value = ''; }
+    try { const n = doplnStav(JSON.parse(await t.files[0].text())); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if (!await potvrd('Nahrát zálohu?', 'Nahradí, co je teď v tomhle prohlížeči. Současný stav se předtím uloží do snímků v Nastavení.', 'Nahrát')) return; await nahradStav(n, 'před nahráním zálohy'); hlas('Záloha je nahraná. Předchozí stav najdeš ve snímcích.', 7000); } catch { hlas('Tenhle soubor není záloha z téhle aplikace.'); } finally { t.value = ''; }
   }
 });
 document.addEventListener('submit', ev => {
@@ -1332,21 +1676,28 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('selectionchange', () => { const t = document.getElementById('text'); if (t && document.activeElement === t) vyber = [t.selectionStart, t.selectionEnd]; });
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) return uloz();
-  if (ulozeno && !bezUloziste && !prace) { const s = await DB.get('stav').catch(() => null); if (s && s.rev > S.rev) { S = doplnStav(s); kresli(); } }
+  if (document.hidden) { denik(); return uloz(); }
+  if (bezUloziste || neaktivni) return;
+  const v = await DB.get('vlastnik').catch(() => OKNO); if (v && v !== OKNO) ztratOkno();
 });
-addEventListener('pagehide', uloz);
-addEventListener('beforeunload', ev => { if (!ulozeno || prace) ev.preventDefault(); });
+addEventListener('pagehide', () => { denik(); uloz(); });
+addEventListener('beforeunload', ev => { denik(); if (prace || chybaUlozeni) ev.preventDefault(); });
 
 (async () => {
   await 0; // nejdřív se načte rozsireni.js
   Nast.load();
-  try { await DB.open(); const s = await DB.get('stav'); if (s) S = doplnStav(s); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch { bezUloziste = true; }
+  try { await DB.open(); } catch { bezUloziste = true; }
+  if (!bezUloziste) try {
+    await zaberOkno(); const s = await Uloziste.nacti(); if (s) S = s; S.v = 2;
+    if (s) { ulozeno = false; await uloz(); }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    denniSnimek().catch(() => {});
+  } catch (x) { chybaUlozeni = true; console.error(x); }
   kresli();
   if (bezUloziste) hlas('Tohle je jen náhled, nic se neuloží. Pro psaní otevři aplikaci na její adrese.', 12000);
   if (Zaloha.zapnuta()) try { // jiné zařízení mohlo psát
     const sha = await Zaloha.vzdalene();
-    if (sha && sha !== Nast.data.ghSha) { if (S.rev === Nast.data.ghRev) await obnovZGitHubu(); else { zalohaStav = 'konflikt'; resKonflikt(); } }
+    if (sha && sha !== Nast.data.ghSha) { if (S.rev === Nast.data.ghRev) await obnovZGitHubu(); else { zalohaStav = 'konflikt'; kresliUlozeni(); resKonflikt(); } } else if (S.rev !== Nast.data.ghRev) zalohuj();
   } catch { /* offline: zkusí se to při další záloze */ }
 })();
 
@@ -1778,12 +2129,13 @@ async function nactiRukopis(f) {
 }
 
 // ---------- akce ----------
-const smaz = (kde, id) => { const b = kniha(); b[kde] = b[kde].filter(x => x.id !== id); zmena(); kresli(); };
+let smazLinkuZ = [];
+const smaz = (kde, id) => { const b = kniha(), typ = Object.keys(KDE_KOSE).find(k => KDE_KOSE[k] === kde), x = b[kde].find(q => q.id === id); if (x && typ) doKose(typ, x, typ === 'linka' ? { kapitoly: smazLinkuZ } : {}); b[kde] = b[kde].filter(x => x.id !== id); zmena(); kresli(); };
 Object.assign(AKCE, {
-  'smaz-vztah': d => { kniha().chapters.find(c => c.id === d.id).rels.splice(+d.n, 1); zmena(); kresli(); },
+  'smaz-vztah': d => { const c = kniha().chapters.find(x => x.id === d.id), r = c.rels[+d.n]; doKose('vztah', { ...r, name: `${r.from} → ${r.to}` }, { kapitola: c.id }); c.rels.splice(+d.n, 1); zmena(); kresli(); },
   'nova-linka': () => { const b = kniha(); b.lines.push({ id: uid(), name: '', kind: b.lines.length ? 'Vedlejší' : 'Hlavní', status: 'Nápad', note: '', color: BARVY[b.lines.length % BARVY.length] }); zmena(); kresli(); },
   'linka-kap': (d, el) => { const c = kniha().chapters.find(x => x.id === d.k); c.lines = el.checked ? [...c.lines, d.id] : c.lines.filter(x => x !== d.id); zmena(); kresli(); },
-  'smaz-linku': async d => { if (!await potvrd('Smazat dějovou linku?', 'Text kapitol se nezmění.', 'Smazat')) return; kniha().chapters.forEach(c => { c.lines = c.lines.filter(x => x !== d.id); }); smaz('lines', d.id); },
+  'smaz-linku': async d => { if (!await potvrd('Smazat dějovou linku?', 'Text kapitol se nezmění.', 'Smazat')) return; smazLinkuZ = kniha().chapters.filter(c => c.lines.includes(d.id)).map(c => c.id); kniha().chapters.forEach(c => { c.lines = c.lines.filter(x => x !== d.id); }); smaz('lines', d.id); },
   'novy-svet': () => { kniha().world.unshift({ id: uid(), name: '', kind: 'Místo', text: '', status: 'Pracovní nápad', from: '' }); zmena(); kresli(); },
   'potvrd-svet': d => { kniha().world.find(w => w.id === d.id).status = 'Potvrzený fakt'; zmena(); kresli(); },
   'smaz-svet': d => smaz('world', d.id),
@@ -1811,7 +2163,7 @@ Object.assign(AKCE, {
   napad: () => { const b = kniha(); if (!b.noteDraft.trim()) return hlas('Nejdřív něco napiš.'); b.notes.unshift({ id: uid(), text: b.noteDraft.trim(), kind: 'Poznámka', link: '', at: Date.now() }); b.noteDraft = ''; zmena(); kresli(); },
   'do-napadu': d => { kniha().notes.unshift({ id: uid(), text: d.q, kind: 'Poznámka', link: postavaId ? 'p' + postavaId : '', at: Date.now() }); zmena(); hlas('Uloženo do nápadníku.'); },
   'napad-kap': d => novaKap({ brief: kniha().notes.find(n => n.id === d.id).text }),
-  'smaz-napad': async d => { if (await potvrd('Smazat nápad?', 'Nepůjde to vrátit.', 'Smazat')) smaz('notes', d.id); },
+  'smaz-napad': async d => { if (await potvrd('Smazat nápad?', 'Najdeš ho v koši v Nastavení.', 'Smazat')) smaz('notes', d.id); },
   'profil-nahraj': () => document.getElementById('profil').click(),
   'profil-stahni': () => { const v = S.voice; stahni('autorsky-profil.json', new Blob([JSON.stringify({ format: 'mezi-radky-profil', rules: v.rules, philosophy: v.philosophy, drama: v.drama, banned: v.banned, samples: v.samples.map(({ q, text }) => ({ q, text })), zjisteni: v.zjisteni.filter(x => x.stav === 'ano' && !x.plati).map(({ id, stav, plati, ...x }) => x), examples: v.examples.map(({ good, bad }) => ({ good, bad })), tech: v.tech }, null, 1)], { type: 'application/json' })); },
   'vyber-verzi': d => {
@@ -1839,7 +2191,7 @@ Object.assign(AKCE, {
     z.forEach((x, i) => { const t = document.getElementById('ut' + i).value.trim(), ano = document.getElementById('uc' + i).checked; if (!t) return; if (!ano) { v.zjisteni.push({ id: uid(), text: t, stav: 'ne', at: Date.now(), zdroj: '', jistota: 'hypoteza', vyjimka: '', plati: '' }); return; } if (x.where === 'vyhybat') v.banned = `${v.banned.trim()}\n${t}`.trim(); else if (x.where === 'vzor') v.examples.push({ id: uid(), good: t, bad: '' }); else v.zjisteni.push({ id: uid(), text: t, zdroj: txt(x.why), jistota: JISTOTA[x.certainty] ? x.certainty : 'hypoteza', vyjimka: txt(x.except), plati: '', stav: 'ano', at: Date.now() }); });
     zmena(); kresli(); hlas('Profil je doplněný.');
   },
-  'smaz-pozn': d => { kap().notes.splice(+d.n, 1); zmena(); kresli(); },
+  'smaz-pozn': d => { const c = kap(); doKose('pozn', c.notes[+d.n], { kapitola: c.id }); c.notes.splice(+d.n, 1); zmena(); kresli(); },
   async poznamka() { const ch = kap(), q = ch.text.slice(...vyber).trim(); if (!q) return hlas('Nejdřív v textu označ místo, ke kterému poznámka patří.'); if (await okno({ nadpis: 'Poznámka k označenému', telo: '<label class="p">Poznámka<textarea id="pozn"></textarea></label>', akce: [['ok', 'Uložit poznámku', 'hl'], ['', 'Zrušit', 't']] }) !== 'ok') return; const t = document.getElementById('pozn').value.trim(); if (t) { ch.notes.push({ quote: q, text: t }); zmena(); kresli(); } },
   async korektura() { const ch = kap(); if (!ch.text.trim()) return hlas('Kapitola je zatím prázdná.'); const r = await ai(PROMPTY.korektura(ch), { popis: 'Dělám korekturu', json: true }); if (r) { if (!seznam(r.edits).length) hlas('Korektorka nenašla žádnou chybu.'); else await posudZmeny(ch, r.edits, 'Korektura'); } },
   scena: d => { const ch = kap(), t = sceny(ch), i = +d.n, j = i + +d.q; if (prace) return hlas('Nejdřív nech AI dokončit práci.'); verze(ch, 'před přesunem scény'); [t[i], t[j]] = [t[j], t[i]]; [ch.scenes[i], ch.scenes[j]] = [ch.scenes[j], ch.scenes[i]]; ch.text = t.join('\n\n***\n\n'); zmena(); kresli(); },

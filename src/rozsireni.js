@@ -426,12 +426,13 @@ async function nactiRukopis(f) {
 }
 
 // ---------- akce ----------
-const smaz = (kde, id) => { const b = kniha(); b[kde] = b[kde].filter(x => x.id !== id); zmena(); kresli(); };
+let smazLinkuZ = [];
+const smaz = (kde, id) => { const b = kniha(), typ = Object.keys(KDE_KOSE).find(k => KDE_KOSE[k] === kde), x = b[kde].find(q => q.id === id); if (x && typ) doKose(typ, x, typ === 'linka' ? { kapitoly: smazLinkuZ } : {}); b[kde] = b[kde].filter(x => x.id !== id); zmena(); kresli(); };
 Object.assign(AKCE, {
-  'smaz-vztah': d => { kniha().chapters.find(c => c.id === d.id).rels.splice(+d.n, 1); zmena(); kresli(); },
+  'smaz-vztah': d => { const c = kniha().chapters.find(x => x.id === d.id), r = c.rels[+d.n]; doKose('vztah', { ...r, name: `${r.from} → ${r.to}` }, { kapitola: c.id }); c.rels.splice(+d.n, 1); zmena(); kresli(); },
   'nova-linka': () => { const b = kniha(); b.lines.push({ id: uid(), name: '', kind: b.lines.length ? 'Vedlejší' : 'Hlavní', status: 'Nápad', note: '', color: BARVY[b.lines.length % BARVY.length] }); zmena(); kresli(); },
   'linka-kap': (d, el) => { const c = kniha().chapters.find(x => x.id === d.k); c.lines = el.checked ? [...c.lines, d.id] : c.lines.filter(x => x !== d.id); zmena(); kresli(); },
-  'smaz-linku': async d => { if (!await potvrd('Smazat dějovou linku?', 'Text kapitol se nezmění.', 'Smazat')) return; kniha().chapters.forEach(c => { c.lines = c.lines.filter(x => x !== d.id); }); smaz('lines', d.id); },
+  'smaz-linku': async d => { if (!await potvrd('Smazat dějovou linku?', 'Text kapitol se nezmění.', 'Smazat')) return; smazLinkuZ = kniha().chapters.filter(c => c.lines.includes(d.id)).map(c => c.id); kniha().chapters.forEach(c => { c.lines = c.lines.filter(x => x !== d.id); }); smaz('lines', d.id); },
   'novy-svet': () => { kniha().world.unshift({ id: uid(), name: '', kind: 'Místo', text: '', status: 'Pracovní nápad', from: '' }); zmena(); kresli(); },
   'potvrd-svet': d => { kniha().world.find(w => w.id === d.id).status = 'Potvrzený fakt'; zmena(); kresli(); },
   'smaz-svet': d => smaz('world', d.id),
@@ -459,7 +460,7 @@ Object.assign(AKCE, {
   napad: () => { const b = kniha(); if (!b.noteDraft.trim()) return hlas('Nejdřív něco napiš.'); b.notes.unshift({ id: uid(), text: b.noteDraft.trim(), kind: 'Poznámka', link: '', at: Date.now() }); b.noteDraft = ''; zmena(); kresli(); },
   'do-napadu': d => { kniha().notes.unshift({ id: uid(), text: d.q, kind: 'Poznámka', link: postavaId ? 'p' + postavaId : '', at: Date.now() }); zmena(); hlas('Uloženo do nápadníku.'); },
   'napad-kap': d => novaKap({ brief: kniha().notes.find(n => n.id === d.id).text }),
-  'smaz-napad': async d => { if (await potvrd('Smazat nápad?', 'Nepůjde to vrátit.', 'Smazat')) smaz('notes', d.id); },
+  'smaz-napad': async d => { if (await potvrd('Smazat nápad?', 'Najdeš ho v koši v Nastavení.', 'Smazat')) smaz('notes', d.id); },
   'profil-nahraj': () => document.getElementById('profil').click(),
   'profil-stahni': () => { const v = S.voice; stahni('autorsky-profil.json', new Blob([JSON.stringify({ format: 'mezi-radky-profil', rules: v.rules, philosophy: v.philosophy, drama: v.drama, banned: v.banned, samples: v.samples.map(({ q, text }) => ({ q, text })), zjisteni: v.zjisteni.filter(x => x.stav === 'ano' && !x.plati).map(({ id, stav, plati, ...x }) => x), examples: v.examples.map(({ good, bad }) => ({ good, bad })), tech: v.tech }, null, 1)], { type: 'application/json' })); },
   'vyber-verzi': d => {
@@ -487,7 +488,7 @@ Object.assign(AKCE, {
     z.forEach((x, i) => { const t = document.getElementById('ut' + i).value.trim(), ano = document.getElementById('uc' + i).checked; if (!t) return; if (!ano) { v.zjisteni.push({ id: uid(), text: t, stav: 'ne', at: Date.now(), zdroj: '', jistota: 'hypoteza', vyjimka: '', plati: '' }); return; } if (x.where === 'vyhybat') v.banned = `${v.banned.trim()}\n${t}`.trim(); else if (x.where === 'vzor') v.examples.push({ id: uid(), good: t, bad: '' }); else v.zjisteni.push({ id: uid(), text: t, zdroj: txt(x.why), jistota: JISTOTA[x.certainty] ? x.certainty : 'hypoteza', vyjimka: txt(x.except), plati: '', stav: 'ano', at: Date.now() }); });
     zmena(); kresli(); hlas('Profil je doplněný.');
   },
-  'smaz-pozn': d => { kap().notes.splice(+d.n, 1); zmena(); kresli(); },
+  'smaz-pozn': d => { const c = kap(); doKose('pozn', c.notes[+d.n], { kapitola: c.id }); c.notes.splice(+d.n, 1); zmena(); kresli(); },
   async poznamka() { const ch = kap(), q = ch.text.slice(...vyber).trim(); if (!q) return hlas('Nejdřív v textu označ místo, ke kterému poznámka patří.'); if (await okno({ nadpis: 'Poznámka k označenému', telo: '<label class="p">Poznámka<textarea id="pozn"></textarea></label>', akce: [['ok', 'Uložit poznámku', 'hl'], ['', 'Zrušit', 't']] }) !== 'ok') return; const t = document.getElementById('pozn').value.trim(); if (t) { ch.notes.push({ quote: q, text: t }); zmena(); kresli(); } },
   async korektura() { const ch = kap(); if (!ch.text.trim()) return hlas('Kapitola je zatím prázdná.'); const r = await ai(PROMPTY.korektura(ch), { popis: 'Dělám korekturu', json: true }); if (r) { if (!seznam(r.edits).length) hlas('Korektorka nenašla žádnou chybu.'); else await posudZmeny(ch, r.edits, 'Korektura'); } },
   scena: d => { const ch = kap(), t = sceny(ch), i = +d.n, j = i + +d.q; if (prace) return hlas('Nejdřív nech AI dokončit práci.'); verze(ch, 'před přesunem scény'); [t[i], t[j]] = [t[j], t[i]]; [ch.scenes[i], ch.scenes[j]] = [ch.scenes[j], ch.scenes[i]]; ch.text = t.join('\n\n***\n\n'); zmena(); kresli(); },

@@ -59,7 +59,7 @@ const REMESLO = `ŘEMESLO
 const AI_MANYRY = `CO NEPSAT
 - Fráze, které prozradí stroj: „nemohla si pomoct, ale“, „srdce jí vynechalo úder“, „vydechla, aniž si uvědomila, že zadržuje dech“, „v jeho očích se něco mihlo“, „ticho mezi nimi zhoustlo“.
 - Trojice přídavných jmen, řečnické otázky v řadě, konstrukce „nebylo to X, bylo to Y“.
-- Závěrečná věta odstavce nebo kapitoly, která shrne ponaučení. Skonči v ději.
+- Závěrečná věta odstavce nebo kapitoly, která shrne ponaučení nebo vysvětlí, co se stalo. Skončit vnitřním komentářem postavy je v pořádku.
 - Osudové pohledy, doteky a mlčení. Někdy se člověk prostě podívá.
 - Neustálé tělesné reakce (dech, tep, chvění), dramatické jednovětné odstavce, dlouhé pomlčky na každém řádku.
 - Terapeutický slovník a dokonale formulované city v běžném rozhovoru: „Bojím se, že mi ublížíš.“ Lidé uhnou, řeknou půlku, změní téma.

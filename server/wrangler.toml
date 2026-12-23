@@ -1,0 +1,6 @@
+name = "mezi-radky"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+ADRESA_APLIKACE = "https://lucieannabartova-prog.github.io"

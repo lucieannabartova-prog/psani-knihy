@@ -1,10 +1,10 @@
 // Data, ukládání, záloha na GitHub, volání AI, místní kontroly a export.
 
 const uid = () => Math.random().toString(36).slice(2, 9);
-const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, ai: '', scenes: [], rels: [], curve: {}, lines: [], notes: [] });
+const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, ai: '', scenes: [], rels: [], curve: {}, lines: [], notes: [], navrh: null });
 const novaPostava = (o = {}) => ({ id: uid(), name: '', chat: [], draft: '', talk: [], talkDraft: '', moment: '', photo: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
 const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null, author: '', audience: '', mood: '', intent: '', world: [], lines: [], notes: [], noteDraft: '', studio: {}, studioDraft: '', styl: '', board: null, whatifs: [], whatDraft: '', pub: {}, log: {} });
-const novyStav = () => { const b = novaKniha(); return { v: 1, rev: 0, books: [b], current: b.id, voice: { samples: [], rules: '', philosophy: '', drama: '', zjisteni: [], historie: [], examples: [], reakce: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
+const novyStav = () => { const b = novaKniha(); return { v: 2, rev: 0, kos: [], books: [b], current: b.id, voice: { samples: [], rules: '', philosophy: '', drama: '', zjisteni: [], historie: [], examples: [], reakce: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
 
 function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodit
   if (!s || !Array.isArray(s.books) || !s.books.length) throw new Error('Tohle není záloha z téhle aplikace.');
@@ -18,7 +18,7 @@ function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodi
     return n;
   });
   if (!s.books.some(b => b.id === s.current)) s.current = s.books[0].id;
-  s.rev = s.rev || 0;
+  s.rev = s.rev || 0; s.kos = Array.isArray(s.kos) ? s.kos : [];
   return s;
 }
 
@@ -37,9 +37,22 @@ const DB = {
   set: (k, v) => new Promise((ok, ko) => { const t = DB.db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }),
 };
 const Nast = {
-  data: { provider: 'rucne', claudeKey: '', geminiKey: '', writeModel: 'claude-opus-5-6', checkModel: 'claude-sonnet-5-6', geminiModel: 'gemini-3.5-flash', autoCheck: true, preCheck: true, spent: 0, month: '', limit: 10, theme: 'auto', krit: 2, podrob: 2, studioKap: true, ghToken: '', ghRepo: '', ghSha: '', ghRev: 0 },
-  load() { try { Object.assign(Nast.data, JSON.parse(localStorage.getItem('psani-knihy-nastaveni') || '{}')); } catch { /* bez úložiště jen do zavření */ } },
-  save() { try { localStorage.setItem('psani-knihy-nastaveni', JSON.stringify(Nast.data)); } catch { /* dtto */ } },
+  data: { provider: 'rucne', claudeKey: '', geminiKey: '', writeModel: 'claude-opus-5-6', checkModel: 'claude-sonnet-5-6', geminiModel: 'gemini-3.5-flash', autoCheck: true, preCheck: true, spent: 0, month: '', limit: 10, theme: 'auto', pamatovat: 'relace', serverUrl: '', serverHeslo: '', maxVerzi: 50, verzePo: 10, krit: 2, podrob: 2, studioKap: true, ghToken: '', ghRepo: '', ghSha: '', ghRev: 0 },
+  load() {
+    try {
+      const u = JSON.parse(localStorage.getItem('psani-knihy-nastaveni') || '{}');
+      if (!u.pamatovat && TAJNE.some(k => u[k])) u.pamatovat = 'trvale'; // kdo už klíč uložený měl, nesmí o něj přijít
+      Object.assign(Nast.data, u);
+      if (Nast.data.pamatovat === 'relace') Object.assign(Nast.data, JSON.parse(sessionStorage.getItem('psani-knihy-klice') || '{}'));
+    } catch { /* bez úložiště jen do zavření */ }
+  },
+  save() {
+    try {
+      const d = { ...Nast.data }, t = Object.fromEntries(TAJNE.map(k => [k, d[k]]));
+      if (d.pamatovat === 'relace') { for (const k of TAJNE) d[k] = ''; sessionStorage.setItem('psani-knihy-klice', JSON.stringify(t)); } else sessionStorage.removeItem('psani-knihy-klice');
+      localStorage.setItem('psani-knihy-nastaveni', JSON.stringify(d));
+    } catch { /* dtto */ }
+  },
 };
 
 // ---------- záloha do soukromého repozitáře ----------
@@ -78,7 +91,7 @@ const Zaloha = {
   async nahraj(stav, prepsat) { // vrací 'ok' nebo 'konflikt'
     const sha = await Zaloha.vzdalene();
     if (sha && sha !== Nast.data.ghSha && !prepsat) return 'konflikt';
-    const rev = stav.rev;
+    const rev = stav.rev, zaklad = kopie(bezVerzi(stav));
     const bytes = new TextEncoder().encode(JSON.stringify(proZalohu(stav), null, 1));
     let bin = '';
     for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
@@ -88,11 +101,12 @@ const Zaloha = {
     Nast.data.ghSha = (await r.json()).content.sha;
     Nast.data.ghRev = rev;
     Nast.save();
+    if (!bezUloziste) await DB.set('zaklad', zaklad);
     return 'ok';
   },
 };
-// starší verze textů zůstávají jen v prohlížeči, ať záloha nebobtná
-const proZalohu = s => ({ ...s, books: s.books.map(b => ({ ...b, chapters: b.chapters.map(c => ({ ...c, versions: [] })) })) });
+// úplná záloha má i starší verze kapitol, koš a historii profilu; úsporná je bez verzí
+const proZalohu = (s, uspora) => (uspora ? bezVerzi(s) : s);
 
 // ---------- AI ----------
 const CENY = { 'claude-opus-5-6': [4, 20], 'claude-sonnet-5-6': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-fable-5-2': [8, 40] };
@@ -120,14 +134,15 @@ async function volej(url, opt) {
   }
 }
 async function claude({ system, user, images = [] }, model, signal, onText) {
-  const r = await volej('https://api.anthropic.com/v1/messages', {
+  const srv = Nast.data.provider === 'server';
+  const r = await volej(srv ? Nast.data.serverUrl.replace(/\/+$/, '') + '/v1/messages' : 'https://api.anthropic.com/v1/messages', {
     method: 'POST', signal,
-    headers: { 'content-type': 'application/json', 'x-api-key': Nast.data.claudeKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    headers: { 'content-type': 'application/json', ...(srv ? { authorization: `Bearer ${Nast.data.serverHeslo}` } : { 'x-api-key': Nast.data.claudeKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }) },
     body: JSON.stringify({ model, max_tokens: 32000, stream: true, system, messages: [{ role: 'user', content: images.length ? [...images.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } })), { type: 'text', text: user }] : user }] }),
   });
   if (!r.ok) {
     const m = ((await r.json().catch(() => ({}))).error || {}).message || '';
-    if (r.status === 401) throw new Error('Claude nepřijal klíč. Zkontroluj ho v Nastavení.');
+    if (r.status === 401) throw new Error(srv ? 'Server nepřijal heslo, nebo na něm chybí platný klíč.' : 'Claude nepřijal klíč. Zkontroluj ho v Nastavení.');
     if (/credit balance/i.test(m)) throw new Error('Na účtu Claude API došel kredit. Dobij ho v konzoli Anthropic.');
     if (r.status === 429) throw new Error('Moc požadavků za sebou. Počkej minutu a zkus to znovu.');
     if (r.status >= 500) throw new Error('Claude je teď přetížený. Zkus to za chvíli.');

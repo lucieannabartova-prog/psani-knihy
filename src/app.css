@@ -5,7 +5,7 @@
 :root[data-theme=evening]{--papir:#33281c;--stul:#241c13;--stul2:#443626;--inkoust:#efdcbb;--sedy:#c2ad8b;--linka:#5a4833;--cervena:#f3a086;--ruzova:#54342a;--modra:#dcb983;--modra-t:#241c13;--ok:#c9c48f;--ins:#454a2b;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--stul);color:var(--inkoust);font:400 1rem/1.5 var(--ui);padding-bottom:calc(4.6rem + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--stul);color:var(--inkoust);font:400 1rem/1.5 var(--ui);padding-bottom:calc(6.1rem + env(safe-area-inset-bottom))}
 h1,h2,h3,p{margin:0}
 h1{font:650 1.6rem/1.2 var(--kniha);text-wrap:balance}
 h2{font:650 1.2rem/1.3 var(--kniha)}
@@ -28,7 +28,7 @@ button{cursor:pointer;touch-action:manipulation}
 .b.nahravam{background:var(--cervena);border-color:var(--cervena);color:var(--papir)}
 label.p{display:grid;gap:.25rem;font-weight:550;font-size:.95rem;min-width:0}
 label.p small{font-weight:400;color:var(--sedy)}
-input:not([type=checkbox]),select,textarea{width:100%;min-width:0;min-height:2.75rem;padding:.55rem .7rem;border:1.5px solid var(--linka);border-radius:.4rem;background:var(--papir);font-weight:400;font-size:1rem}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;min-width:0;min-height:2.75rem;padding:.55rem .7rem;border:1.5px solid var(--linka);border-radius:.4rem;background:var(--papir);font-weight:400;font-size:1rem}
 textarea{resize:vertical;line-height:1.55;field-sizing:content;min-height:5rem}
 .dva{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
 .zas{display:flex;gap:.7rem;align-items:flex-start}.zas input{width:1.25rem;height:1.25rem;margin-top:.15rem;flex:none;accent-color:var(--modra)}
@@ -63,11 +63,13 @@ details .in{display:grid;gap:.9rem;padding:.3rem 0 .8rem}
 .navrh{border-left:3px solid var(--modra);padding-left:.8rem;display:grid;gap:.4rem}
 .fotky{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.7rem}.fotky figure{margin:0;display:grid;gap:.4rem}.fotky img{width:100%;height:10rem;object-fit:cover;object-position:top;border:1.5px solid var(--linka)}
 nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--papir);border-top:1.5px solid var(--linka);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.ulozeni{flex:1 0 100%;text-align:center;font-size:.75rem;line-height:1.5rem;color:var(--sedy);background:var(--stul2)}.ulozeni.ok{color:var(--ok)}.ulozeni.zle{color:var(--cervena);font-weight:600}
+nav{flex-wrap:wrap}
 nav button{flex:1;min-width:0;border:0;background:none;padding:.5rem .1rem .55rem;display:grid;justify-items:center;gap:.15rem;font-size:.78rem;font-weight:550;color:var(--sedy);border-top:3px solid transparent}
 nav button[aria-current=page]{color:var(--inkoust);border-top-color:var(--cervena)}
 nav svg{width:1.45rem;height:1.45rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav .kap,nav .znacka,nav .jenpc{display:none}
-.stav{position:fixed;z-index:6;left:0;right:0;bottom:calc(4.4rem + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:.5rem;padding:0 .8rem;pointer-events:none}
+.stav{position:fixed;z-index:6;left:0;right:0;bottom:calc(5.9rem + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:.5rem;padding:0 .8rem;pointer-events:none}
 .stav>div{pointer-events:auto;background:var(--inkoust);color:var(--papir);border-radius:.4rem;padding:.55rem .6rem .55rem 1rem;display:flex;gap:.8rem;align-items:center;max-width:34rem}
 .stav button{background:none;border:1.5px solid currentColor;border-radius:.3rem;min-height:2.3rem;padding:0 .8rem}
 .stav .toc{width:1rem;height:1rem;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:t 1s linear infinite;flex:none}@keyframes t{to{transform:rotate(1turn)}}
@@ -83,7 +85,8 @@ nav button:not(.jenmob){display:flex}nav button{flex:none;justify-content:flex-s
 nav button[aria-current=page]{border-left-color:var(--cervena)}
 nav .jenmob{display:none}
 nav .jenpc{display:flex}nav>button:not(:has(svg)){padding-left:3.35rem}
-nav .znacka{display:block;font:650 1.2rem/1.25 var(--kniha);padding:0 1.4rem 1rem;overflow-wrap:anywhere}
+nav{flex-wrap:nowrap}.ulozeni{flex:none;text-align:left;padding:0 1.4rem;margin-bottom:1rem;font-size:.85rem}
+nav .znacka{display:block;font:650 1.2rem/1.25 var(--kniha);padding:0 1.4rem .5rem;overflow-wrap:anywhere}
 nav .kap{display:grid;padding:.2rem 0 .8rem 2.6rem}
 nav .kap button{padding:.3rem .8rem;font-size:.92rem;font-weight:400;border-left-width:3px}
 .mob{display:none!important}
@@ -103,6 +106,7 @@ path.ok{stroke:var(--sedy)}path.las{stroke:var(--modra)}path.zly{stroke:var(--ce
 .krivka text{font-weight:400;font-size:20px}.krivka line{stroke:var(--linka)}.krivka polyline{fill:none;stroke:var(--modra);stroke-width:2.500;stroke-linejoin:round}.krivka circle{fill:var(--modra);stroke:var(--papir);stroke-width:2}.krivka g{cursor:pointer}.krivka .dotyk{fill:transparent;stroke:none}.krivka g:focus-visible{outline:3px solid var(--modra)}
 .tab{overflow-x:auto;background:var(--papir)}table{border-collapse:collapse;width:100%}th,td{padding:.6rem .8rem;border-bottom:1.5px solid var(--linka);text-align:left;font-weight:500}td input{width:1.3rem;height:1.3rem;accent-color:var(--modra)}.bod{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;margin-right:.4rem}
 .foto{width:8rem;height:10rem;object-fit:cover;border:1.5px solid var(--linka)}input[type=range]{padding:0;border:0;background:none;accent-color:var(--modra)}input[type=color]{padding:.2rem}
+.navrh-ai{background:var(--papir);border:2px dashed var(--modra);padding:1.2rem 1.2rem 1.4rem;display:grid;gap:.8rem;grid-template-columns:minmax(0,1fr)}.platno{overflow:auto;max-height:60vh}.platno canvas{width:100%;touch-action:none;display:block}input[type=radio]{accent-color:var(--modra);min-height:0;padding:0}
 .konec-klidu{display:none}@media(max-width:999px){.jenveliky{display:none}}
 body.klid{padding-left:0;padding-bottom:1rem;background:var(--papir)}body.klid nav,body.klid .okraj,body.klid .mob,body.klid .cele,body.klid .list>:not(.text):not(.nadpis):not(#pocty),body.klid .list~*{display:none!important}body.klid .konec-klidu{display:block!important;justify-self:center}body.klid .psani{grid-template-columns:minmax(0,43rem);justify-content:center}body.klid .list{box-shadow:none}
 #tisk{display:none}

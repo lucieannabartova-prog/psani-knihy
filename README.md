@@ -15,6 +15,9 @@ Celá aplikace je v souboru `index.html`; `sw.js`, `manifest.webmanifest` a ikon
 - `src/prompts.js` – co přesně se posílá AI, pravidla řemesla, techniky autorů
 - `src/core.js` – ukládání, záloha, volání AI, export
 - `src/rozsireni.js` – vztahy, svět, linky, křivky, studio, rada, Co kdyby, nápadník, vydání
+- `src/ochrana.js` – ukládání, verze, snímky, koš, spojení dvou zařízení, stav uložení
+- `server/` – nepovinný server, který drží klíč ke Claude mimo prohlížeč
+- `testy/ochrana.py` – zkoušky, že se text neztratí
 - `src/app.js`, `src/app.css` – obrazovky a vzhled
 
 Po úpravě spusť `python3 sestav.py`, složí to nový `index.html`.
