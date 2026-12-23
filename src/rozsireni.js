@@ -215,7 +215,7 @@ ${area('hl.rules', 'Jak chci, aby moje texty zněly')}${area('hl.banned', 'Čemu
 }
 async function nactiProfil(f) {
   const t = await f.text(), v = S.voice;
-  if (!/\.json$/i.test(f.name)) { if (!t.trim()) throw new Error('prázdné'); if (v.rules.trim() && !await potvrd('Nahradit autorský profil?', 'Současná pravidla se přepíšou textem ze souboru.', 'Nahradit')) return; v.rules = t.trim(); } else {
+  if (!/\.json$/i.test(f.name)) { if (!t.trim()) throw new Error('prázdné'); const q = v.rules.trim() ? await okno({ nadpis: 'Co s textem ze souboru?', telo: '<p>Autorský profil už máš vyplněný.</p>', akce: [['pridat', 'Doplnit na konec', 'hl'], ['nahradit', 'Nahradit celý profil'], ['', 'Zrušit', 't']] }) : 'nahradit'; if (!q) return; v.rules = q === 'pridat' ? `${v.rules.trim()}\n\n${t.trim()}` : t.trim(); } else {
     const o = JSON.parse(t); if (o.format !== 'mezi-radky-profil') throw new Error('jiný soubor');
     if (v.rules.trim() && !await potvrd('Nahradit autorský profil?', 'Pravidla se přepíšou, formulace a věci k vyhýbání se doplní. Tvoje vlastní texty zůstanou.', 'Nahradit')) return;
     v.rules = txt(o.rules);
