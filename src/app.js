@@ -162,7 +162,7 @@ const zas = (b, l, h) => `<label class="zas"><input type="checkbox" data-b="${b}
 function cil(c) { // "ch.brief", "po.<id>.name", "vz.<id>.text"…
   const [r, ...k] = c.split('.');
   const pole = k.pop();
-  const o = { kn: kniha, ch: kap, hl: () => S.voice, te: () => S.voice.tech, na: () => Nast.data, po: () => kniha().characters.find(x => x.id === k[0]), vz: () => S.voice.samples.find(x => x.id === k[0]), vf: () => S.voice.examples.find(x => x.id === k[0]), zj: () => S.voice.zjisteni.find(x => x.id === k[0]), kp: () => kniha().chapters.find(x => x.id === k[0]), ni: () => kniha().threads.find(x => x.id === k[0]), ro: () => kniha().talks.find(x => x.id === k[0]), sv: () => kniha().world.find(x => x.id === k[0]), li: () => kniha().lines.find(x => x.id === k[0]), nt: () => kniha().notes.find(x => x.id === k[0]), pu: () => kniha().pub, cu: () => kniha().chapters.find(x => x.id === k[0]).curve, sc: () => kniha().chapters.find(x => x.id === k[0]).scenes[+k[1]], fa: () => kniha().facts.find(x => x.id === k[0]), ps: () => kniha().psych.find(x => x.id === k[0]), vn: () => kniha().chapters.find(x => x.id === k[0]).inner, vs: () => kniha().chapters.find(x => x.id === k[0]).scenes[+k[1]].inner, re: () => kniha().chapters.find(x => x.id === k[0]).rels[+k[1]] }[r]();
+  const o = { kn: kniha, ch: kap, hl: () => S.voice, te: () => S.voice.tech, na: () => Nast.data, po: () => kniha().characters.find(x => x.id === k[0]), vz: () => S.voice.samples.find(x => x.id === k[0]), vf: () => S.voice.examples.find(x => x.id === k[0]), zj: () => S.voice.zjisteni.find(x => x.id === k[0]), kp: () => kniha().chapters.find(x => x.id === k[0]), ni: () => kniha().threads.find(x => x.id === k[0]), ro: () => kniha().talks.find(x => x.id === k[0]), sv: () => kniha().world.find(x => x.id === k[0]), li: () => kniha().lines.find(x => x.id === k[0]), nt: () => kniha().notes.find(x => x.id === k[0]), pu: () => kniha().pub, cu: () => kniha().chapters.find(x => x.id === k[0]).curve, sc: () => kniha().chapters.find(x => x.id === k[0]).scenes[+k[1]], ps: () => kniha().psych.find(x => x.id === k[0]), vn: () => kniha().chapters.find(x => x.id === k[0]).inner, vs: () => kniha().chapters.find(x => x.id === k[0]).scenes[+k[1]].inner }[r]();
   return [o, pole, r];
 }
 const hodnota = c => { const [o, k] = cil(c); return o ? o[k] : ''; };
@@ -367,7 +367,7 @@ let zkouska = null, vyber = [0, 0];
 const pocty = t => `${cislo(slova(t).length)} slov, ${normostrany(t).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} normostrany`;
 
 const IK = { psani: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/>', postavy: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6"/><path d="M15.500 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>', osnova: '<path d="M9 5h11M9 12h11M9 19h11"/><path d="M4 5h.01M4 12h.01M4 19h.01"/>', hlas: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>', napady: '<path d="M9 18h6M10 21h4M8.500 14.500a6 6 0 117 0c-.6.5-1 1.200-1 2v.5h-5v-.5c0-.8-.4-1.500-1-2z"/>', vice: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>', nastaveni: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>' };
-const TITULY = { psani: 'Psaní', postavy: 'Postavy', osnova: 'Osnova', napady: 'Nápady', vztahy: 'Vztahy', linky: 'Dějové linky', znalosti: 'Kdo co ví', svet: 'Svět knihy', krivky: 'Křivky příběhu', hlas: 'Autorský otisk', studio: 'AI studio', rada: 'Redakční rada', kdyby: 'Co kdyby?', vydani: 'Vydání', nastaveni: 'Nastavení', vice: 'Více' };
+const TITULY = { psani: 'Psaní', postavy: 'Postavy', osnova: 'Osnova', napady: 'Nápady', linky: 'Dějové linky', svet: 'Svět knihy', krivky: 'Křivky příběhu', hlas: 'Autorský otisk', studio: 'AI studio', rada: 'Redakční rada', kdyby: 'Co kdyby?', vydani: 'Vydání', nastaveni: 'Nastavení', vice: 'Více' };
 const DOLE = ['psani', 'postavy', 'osnova', 'napady', 'vice'];
 function kresliNav() {
   const b = kniha();
@@ -509,9 +509,7 @@ document.addEventListener('input', ev => {
   // co autorka napíše sama, to další kontrola nepřepíše
   if (r === 'kp' && OSNOVA_POLE.includes(k)) { if (t.value.trim()) o.rucne[k] = true; else delete o.rucne[k]; }
   if (r === 'sc') { if (t.value.trim()) o.r[k] = true; else delete o.r[k]; }
-  if (r === 're') o.rucne = true;
   if (r === 'cu') { const q = kniha().chapters.find(x => x.curve === o); if (t.value === '') delete q.curveR[k]; else q.curveR[k] = true; }
-  if (r === 'fa') { o.rucne = true; if (k === 'ctenar') o.ctenarR = true; }
   if (r === 'po' && k === 'name') { if (t.dataset.puvodni == null) t.dataset.puvodni = o.name; prejmenuj(kniha(), o, t.value); return zmena(); }
   if (r === 'hl' && PROFIL.includes(k)) zalohaProfilu('ruční úprava', true);
   o[k] = t.type === 'checkbox' ? t.checked : r === 'cu' ? (t.value === '' ? '' : Math.max(0, Math.min(10, Math.round(+t.value) || 0))) : k === 'target' ? parseInt(t.value.replace(/\D/g, ''), 10) || 0 : [...TAJNE, 'ghRepo', 'serverUrl'].includes(k) ? t.value.trim() : t.value;
@@ -525,7 +523,7 @@ document.addEventListener('change', async ev => {
   if (t.dataset.a === 'vyber-kap') { chId = t.value; kresli(); }
   if (/^po\..*\.name$/.test(t.dataset.b || '') && t.dataset.puvodni != null) { // dokončené přejmenování
     const b = kniha(), c = b.characters.find(x => x.id === postavaId), s = t.dataset.puvodni.trim(); delete t.dataset.puvodni;
-    if (c && s && !stejneJmeno(s, c.name)) { if (!c.byvala.some(x => stejneJmeno(x, s))) c.byvala.push(s); svaz(b); zmena(); if (b.chapters.some(k => k.text.includes(s))) hlas(`Vztahy a historie zůstaly. V textu je pořád „${s}“, změníš ho přes Najít a nahradit.`, 9000); } else if (c) { svaz(b); zmena(); }
+    if (c && s && !stejneJmeno(s, c.name)) { if (!c.byvala.some(x => stejneJmeno(x, s))) c.byvala.push(s); svaz(b); zmena(); if (b.chapters.some(k => k.text.includes(s))) hlas(`Historie zůstala. V textu je pořád „${s}“, změníš ho přes Najít a nahradit.`, 9000); } else if (c) { svaz(b); zmena(); }
   }
   if (t.id === 'fotky' && t.files.length) {
     const vse = [...t.files], volno = 12 - fotky.length; let spatne = 0;

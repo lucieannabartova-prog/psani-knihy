@@ -114,14 +114,14 @@ const POLE_POSTAVY = [
 
 function postavyBlok(b, ch) {
   const pred = predKapitolami(b, ch);
-  if (!b.characters.length) return '<postavy>Zatím žádné karty.</postavy>' + svetVztahyBlok(b, ch) + znalostiBlok(b, ch);
+  if (!b.characters.length) return '<postavy>Zatím žádné karty.</postavy>' + svetBlok(b);
   return `<postavy>\n${b.characters.map(c => {
     let stav = '';
     for (const p of pred) for (const s of p.states || []) if (jePostava(s, c)) stav = `${s.state} (po kapitole „${p.title || 'bez názvu'}“)`;
     return `## ${c.name || 'Beze jména'}\n${POLE_POSTAVY.map(([k, l]) => pole(l, c[k])).join('')}${pole('Aktuální stav', stav)}${psychBlok(b, c, pred)}`;
   }).join('\n')}
 Hranice v kartě nejsou absolutní zákaz. Postava je může překročit, když ji k tomu dovede tlak, strach, touha nebo okolnosti a z textu je to znát.
-</postavy>${svetVztahyBlok(b, ch)}${znalostiBlok(b, ch)}`;
+</postavy>${svetBlok(b)}`;
 }
 const stejneJmeno = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 function predKapitolami(b, ch) {
@@ -217,7 +217,7 @@ CO HLÍDÁŠ
 
 PRAVIDLA
 - Chyba není: hovorový výraz, vulgarismus, krátká nebo neúplná věta, ironie, nejednoznačnost, nepříjemná postava, neobvyklé rozhodnutí, nevysvětlená emoce ani záměrně nedokonalá komunikace. Ani dlouhá introspekce, odbočky, nepravidelná souvětí, syrové a nelichotivé detaily nebo scéna, ve které se navenek skoro nic neděje.
-- Myšlenky postavy jsou její pohled, ne objektivní pravda. Rozlišuj, co se opravdu stalo a co si jen představuje, čeho se bojí nebo co si nalhává. Představa není rozpor ani nesmysl a do summary, timeline, explained, relations ani world ji nezapisuj jako skutečnost.
+- Myšlenky postavy jsou její pohled, ne objektivní pravda. Rozlišuj, co se opravdu stalo a co si jen představuje, čeho se bojí nebo co si nalhává. Představa není rozpor ani nesmysl a do summary, timeline, explained ani world ji nezapisuj jako skutečnost.
 - Když navrhuješ zkrácení, řekni, která věta jen opakuje už řečené a proč o nic nepřijdeme.
 - U každé připomínky poctivě uveď nature: „chyba“ (nemůže to tak být), „doporuceni“ (dramaturgie nebo styl, text by fungoval líp), „vkus“ (tvůj subjektivní dojem). Do fix napiš i to, čemu změna pomůže.
 - Když text funguje, nic nehledej.
@@ -230,17 +230,15 @@ Vrať jen JSON v tomhle tvaru:
 "outline":{"summary":"3 až 5 vět, co se stalo","goal":"co pohledová postava chce","conflict":"co jí brání, prázdné, když scéna konflikt nemá","change":"co je na konci jinak","hook":"proč číst dál","when":"kdy","where":"kde"},
 "timeline":[{"when":"den nebo čas","what":"událost","flashback":false,"scene":1}],
 "scenes":[{"pov":"","where":"","when":"","present":"kdo tam je","purpose":"k čemu scéna v příběhu je","mood":""}],
-"relations":[{"from":"jméno","to":"jméno","kind":"Přátelství|Rodina|Láska|Přitažlivost|Neopětované city|Rivalita|Nedůvěra|Nenávist|Manipulace|Závislost|Mocenská nerovnováha|Práce|Jiné","strength":3,"feels":"co cítí","shows":"co dává najevo, když se to liší","hides":"co tají nebo co si jen myslí","scene":1}],
 "world":[{"name":"","kind":"Místo|Organizace|Rodina|Předmět|Událost v minulosti|Pravidlo světa|Pojem|Jiné","text":"co o tom text říká","scene":1}],
 "curve":{"tension":0,"closeness":0,"trust":0,"attraction":0,"conflict":0,"sadness":0,"humor":0,"fear":0,"hope":0,"info":0},
 "explained":[{"term":"co se čtenář nově dozvěděl nebo mu bylo vysvětleno","how":"jak, pár slovy","scene":1}],
 "threads_opened":["nová otázka nebo slib čtenáři, který se musí později vyřešit"],
 "threads_closed":["id z otevřených nitek, které tahle kapitola vyřešila"],
 "states":[{"name":"jméno postavy","state":"na konci kapitoly: zranění, nálada, co nově ví, kde je","scene":1}],
-"knowledge":[{"id":"id ze seznamu kdo_co_vi, jinak prázdné","fact":"důležitá skutečnost nebo tajemství jednou větou","who":"jméno postavy","status":"vi|predpoklada|myli_se","how":"jak se to dozvěděla, u myli_se co si myslí","hidden_from":["před kým to tají"],"reader":true,"scene":1}],
 "psychology":[{"name":"jméno","area":"povaha|stav|motivace|sebepojeti|sebeklam|vyklad|ostatni|predstava|rozpor","claim":"co je z textu znát, jednou větou","certainty":"pozorovani|interpretace|hypoteza","quote":"doslovný úryvek, ze kterého to plyne","scene":1}],
 "new_characters":[{"name":"","role":"","looks":"","traits":"","speech":""}]}
-Do new_characters dej jen pojmenované postavy, které nemají kartu a nejspíš se vrátí. Do threads_opened nedávej nitky, které už v seznamu jsou.${profilBlok(voice)} Scenes jsou v pořadí, jak je odděluje řádek ***, scene je číslo scény. Do knowledge dej jen to, na čem v příběhu záleží, a jen změny z téhle kapitoly: reader je true, když se to z ní dozvěděl čtenář. Do psychology nejvýš 5 závěrů, které opravdu plynou z textu, bez diagnóz a nálepek. Žádné trauma, růst ani uzdravení, které v textu není. Prázdný seznam je v pořádku. Do relations dej jen vztahy, které se v kapitole ukázaly nebo změnily, každý směr zvlášť. Do world jen to, co se nejspíš vrátí a ještě v seznamu není. Curve je tvůj odhad 0 až 10 za celou kapitolu.`,
+Do new_characters dej jen pojmenované postavy, které nemají kartu a nejspíš se vrátí. Do threads_opened nedávej nitky, které už v seznamu jsou.${profilBlok(voice)} Scenes jsou v pořadí, jak je odděluje řádek ***, scene je číslo scény. Do psychology nejvýš 5 závěrů, které opravdu plynou z textu, bez diagnóz a nálepek. Žádné trauma, růst ani uzdravení, které v textu není. Prázdný seznam je v pořádku. Do world jen to, co se nejspíš vrátí a ještě v seznamu není. Curve je tvůj odhad 0 až 10 za celou kapitolu.`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, ch)}\n${dejBlok(b, ch)}
 ${schvalne.length ? `<autorka_uz_rekla_ze_je_to_schvalne>\n${schvalne.map(x => '- ' + x).join('\n')}\n</autorka_uz_rekla_ze_je_to_schvalne>\n` : ''}<kapitola>
 ${hlavickaKapitoly(ch)}

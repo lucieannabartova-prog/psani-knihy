@@ -75,9 +75,9 @@ with sync_playwright() as p:
     # 5 koš
     g.evaluate("""(()=>{const b=kniha();novaKap({title:'Smazat mě',text:'obsah',brief:'b'});b.threads.push({id:'n1',what:'Nitka',opened:kap().id,closed:''});verze(kap(),'x');zmena();kresli()})()""")
     g.click('[data-a=smaz-kap]'); g.click('dialog button[value=ano]'); g.wait_for_timeout(700); ok(g.evaluate("kniha().chapters.length===1&&S.kos[0].typ==='kapitola'&&!kniha().threads.length"),'kapitola v koši'); g.reload(); g.wait_for_timeout(700); g.evaluate("zKose(S.kos[0].id)"); ok(g.evaluate("kniha().chapters[1].text==='obsah'&&kniha().chapters[1].versions.length===1&&kniha().threads.length===1"),'vrácená i s verzemi a nitkami, i po novém otevření')
-    ok(g.evaluate("""(()=>{const b=kniha();b.notes.push({id:'na',text:'nápad'});b.lines.push({id:'li',name:'linka'});b.chapters[0].lines=['li'];b.chapters[0].rels=[{from:'A',to:'B'}];
-      doKose('postava',b.characters[0]);b.characters=[];AKCE['smaz-vztah']({id:b.chapters[0].id,n:0});smazLinkuZ=[b.chapters[0].id];b.chapters[0].lines=[];smaz('lines','li');smaz('notes','na');
-      const n=S.kos.length;for(let i=0;i<4;i++)zKose(S.kos[0].id);return b.characters[0].name==='Ema'&&b.chapters[0].rels.length===1&&b.chapters[0].lines[0]==='li'&&b.notes.some(x=>x.id==='na')&&S.kos.length===n-4})()"""),'postava, vztah, linka i nápad z koše')
+    ok(g.evaluate("""(()=>{const b=kniha();b.notes.push({id:'na',text:'nápad'});b.lines.push({id:'li',name:'linka'});b.chapters[0].lines=['li'];
+      doKose('postava',b.characters[0]);b.characters=[];smazLinkuZ=[b.chapters[0].id];b.chapters[0].lines=[];smaz('lines','li');smaz('notes','na');
+      const n=S.kos.length;for(let i=0;i<3;i++)zKose(S.kos[0].id);return b.characters[0].name==='Ema'&&b.chapters[0].lines[0]==='li'&&b.notes.some(x=>x.id==='na')&&S.kos.length===n-3})()"""),'postava, linka i nápad z koše')
     g.evaluate("AKCE['nova-kniha']()"); g.evaluate("jdi('nastaveni')"); g.wait_for_timeout(400); g.click('[data-a=smaz-knihu] >> nth=0'); g.click('dialog button[value=ano]'); g.wait_for_timeout(200); ok(g.evaluate("S.books.length===1&&S.kos[0].typ==='kniha'"),'kniha v koši'); g.click('main summary:has-text("Smazané věci")'); g.click('[data-a=z-kose] >> nth=0'); ok(g.evaluate("S.books.some(b=>b.title==='Stará kniha'&&b.chapters.length===2)"),'kniha zpátky'); g.evaluate("S.current=S.books.find(b=>b.title==='Stará kniha').id;chId=null;zmena();kresli()"); g.screenshot(path=D+'/50.png',full_page=True)
     # 6 úplná záloha do čistého prohlížeče
     with g.expect_download() as d: g.click('[data-a=zaloha]')

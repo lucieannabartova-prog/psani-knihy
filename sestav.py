@@ -20,6 +20,6 @@ print(len(out) // 1024, 'kB')
 # druhá podoba pro artefakt v Claude: bez vlastní CSP, manifestu a ikon, ty tam řeší Claude
 import re
 u = re.sub(r'<meta http-equiv="Content-Security-Policy".*?>\n|<link rel="(?:manifest|apple-touch-icon)".*?>\n', '', out)
-u = u.replace(',viewport-fit=cover', '').replace('<title>Mezi řádky</title>', '<title>Mezi řádky</title>\n<meta name="claude:search" content="Osobní studio na psaní knihy v češtině. Autorka zapíše hrubý děj a Claude z něj napíše kapitolu jejím hlasem. Má kapitoly, postavy, osnovu, vztahy, přehled kdo co ví, hlídače chyb, nápady a export do Wordu a EPUB. Vypadá jako papír s červenou linkou na okraji.">')
+u = u.replace(',viewport-fit=cover', '').replace('<title>Mezi řádky</title>', '<title>Mezi řádky</title>\n<meta name="claude:search" content="Osobní studio na psaní knihy v češtině. Autorka zapíše hrubý děj a Claude z něj napíše kapitolu jejím hlasem. Má kapitoly, postavy, osnovu, hlídače chyb, nápady a export do Wordu a EPUB. Vypadá jako papír s červenou linkou na okraji.">')
 (src.parent / 'ucet').mkdir(exist_ok=True)
 (src.parent / 'ucet' / 'index.html').write_text(u, encoding='utf8')

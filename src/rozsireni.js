@@ -1,8 +1,7 @@
-// Mezi řádky: vztahy, svět, linky, scény, křivky, studio, redakční rada, Co kdyby, nápadník, vydání.
+// Mezi řádky: svět, linky, scény, křivky, studio, redakční rada, Co kdyby, nápadník, vydání.
 
 const STAVY_FAKTU = ['Potvrzený fakt', 'Pracovní nápad', 'Plánovaná skutečnost', 'Nejistá informace', 'Rozpor k vyřešení', 'Zavržená varianta'];
 const DRUHY_SVETA = ['Místo', 'Organizace', 'Rodina', 'Předmět', 'Událost v minulosti', 'Pravidlo světa', 'Pojem', 'Autorské rozhodnutí', 'Jiné'];
-const DRUHY_VZTAHU = ['Přátelství', 'Rodina', 'Láska', 'Přitažlivost', 'Neopětované city', 'Rivalita', 'Nedůvěra', 'Nenávist', 'Manipulace', 'Závislost', 'Mocenská nerovnováha', 'Práce', 'Jiné'];
 const DRUHY_LINEK = ['Hlavní', 'Vedlejší', 'Milostná', 'Vývoj postavy', 'Tajemství', 'Konflikt'];
 const DRUHY_NAPADU = ['Poznámka', 'Útržek dialogu', 'Nápad na scénu', 'Odkaz', 'Citát', 'Jiný konec', 'Vystřižený text'];
 const BARVY = ['#4d6650', '#a63a2b', '#35618e', '#8a6414', '#7a4b86', '#2f7770', '#9a4f6d', '#5d5a4e'];
@@ -36,16 +35,8 @@ const VYDANI = {
 };
 
 // ---------- co o tom ví AI ----------
-function vztahyK(b, ch, vcetne) { // poslední známý stav každého vztahu, směr A → B
-  const i = ch ? b.chapters.indexOf(ch) : -1;
-  const kapitoly = i < 0 ? b.chapters : b.chapters.slice(0, i + (vcetne ? 1 : 0));
-  const m = new Map();
-  for (const k of kapitoly) (k.rels || []).forEach((r, n) => { if (r.from && r.to) m.set(`${r.fromId || r.from.trim().toLowerCase()}>${r.toId || r.to.trim().toLowerCase()}`, { ...r, ch: k, n }); });
-  return [...m.values()];
-}
-function svetVztahyBlok(b, ch) {
-  const v = vztahyK(b, ch);
-  return `\n<vztahy>\n${v.map(r => `- ${r.from} → ${r.to}: ${r.kind}, síla ${r.strength}/5.${r.feels ? ` Cítí: ${r.feels}.` : ''}${r.shows ? ` Dává najevo: ${r.shows}.` : ''}${r.hides ? ` Tají: ${r.hides}.` : ''}`).join('\n') || 'Zatím nezapsané.'}\n</vztahy>
+function svetBlok(b) {
+  return `
 <svet_knihy>
 Závazný je jen potvrzený fakt. Ostatní ber podle štítku. Zavrženou variantu nepoužívej.
 ${b.world.map(w => `- [${w.status}] ${w.kind} ${w.name}: ${w.text}`).join('\n') || 'Zatím nic.'}
@@ -240,22 +231,9 @@ ${chatBox(c.talk, 'Rozhovor s postavou')}<label class="p">Tvoje otázka<textarea
 }
 
 // ---------- obrazovky ----------
-let mapaKap = null, krivka = 'tension', studioRole = 'spoluautor', radaKde = 'kap';
+let krivka = 'tension', studioRole = 'spoluautor', radaKde = 'kap';
 const pole2 = (l, v) => (txt(v) ? `<p><b>${l}:</b> ${e(txt(v))}</p>` : '');
 const sez = (l, x) => (seznam(x).length ? `<h3>${l}</h3><ul>${seznam(x).map(y => `<li>${e(txt(y))}</li>`).join('')}</ul>` : '');
-
-function mapaSvg(b, v) {
-  const jmena = [...new Map([...b.characters.map(c => c.name), ...v.flatMap(r => [r.from, r.to])].filter(x => x.trim()).map(x => [x.trim().toLowerCase(), x.trim()])).values()];
-  if (jmena.length < 2) return '<p class="s">Mapa se nakreslí, až budou aspoň dvě postavy.</p>';
-  const R = 150, pos = Object.fromEntries(jmena.map((n, i) => { const u = (i / jmena.length) * 2 * Math.PI - Math.PI / 2; return [n.toLowerCase(), [220 + R * Math.cos(u), 205 + R * Math.sin(u)]]; }));
-  const cary = v.map(r => {
-    const [x1, y1] = pos[r.from.trim().toLowerCase()], [x2, y2] = pos[r.to.trim().toLowerCase()], d = Math.hypot(x2 - x1, y2 - y1) || 1;
-    const nx = -(y2 - y1) / d, ny = (x2 - x1) / d, ux = (x2 - x1) / d, uy = (y2 - y1) / d, k = 18;
-    const zle = ['Rivalita', 'Nedůvěra', 'Nenávist', 'Manipulace', 'Závislost', 'Mocenská nerovnováha'].includes(r.kind), laska = ['Láska', 'Přitažlivost', 'Neopětované city'].includes(r.kind);
-    return `<path d="M${x1 + ux * 24} ${y1 + uy * 24} Q${(x1 + x2) / 2 + nx * k} ${(y1 + y2) / 2 + ny * k} ${x2 - ux * 28} ${y2 - uy * 28}" class="${zle ? 'zly' : laska ? 'las' : 'ok'}" stroke-width="${0.8 + r.strength * 0.7}" marker-end="url(#sip)"><title>${e(`${r.from} → ${r.to}: ${r.kind}`)}</title></path>`;
-  }).join('');
-  return `<svg class="mapa" viewBox="0 0 440 410" role="img" aria-label="Mapa vztahů, stejné údaje jsou v seznamu pod ní"><defs><marker id="sip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>${cary}${jmena.map(n => { const [x, y] = pos[n.toLowerCase()]; return `<g><circle cx="${x}" cy="${y}" r="20"/><text x="${x}" y="${y + 5}" text-anchor="middle" class="in">${e(n.slice(0, 2))}</text><text x="${x}" y="${y > 205 ? y + 37 : y - 28}" text-anchor="middle">${e(n.length > 14 ? n.slice(0, 13) + '…' : n)}</text></g>`; }).join('')}</svg><p class="s">Tloušťka čáry je síla vztahu. <span class="las">Láska a přitažlivost</span>, <span class="zly">napětí a nerovnováha</span>, <span class="ok">ostatní</span>.</p>`;
-}
 
 function krivkaSvg(b, kde) {
   const body = b.chapters.map((c, i) => [c, i, c.curve[kde]]).filter(x => x[2] != null && x[2] !== '');
@@ -264,21 +242,10 @@ function krivkaSvg(b, kde) {
   return `<svg class="krivka" viewBox="0 0 600 215" role="group" aria-label="${KRIVKY[kde]} po kapitolách">${[0, 5, 10].map(v => `<line x1="34" x2="590" y1="${Y(v)}" y2="${Y(v)}"/><text x="26" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('')}<polyline points="${body.map(([, i, v]) => `${X(i)},${Y(v)}`).join(' ')}"/>${body.map(([c, i, v]) => `<g tabindex="0" role="button" data-a="otevri-kap" data-id="${c.id}" aria-label="${e(nazev(b, c))}: ${v}. Otevřít."><circle cx="${X(i)}" cy="${Y(v)}" r="16" class="dotyk"/><circle cx="${X(i)}" cy="${Y(v)}" r="6"/><title>${e(nazev(b, c))}: ${v}</title></g>${n <= 14 || i % Math.ceil(n / 14) === 0 ? `<text x="${X(i)}" y="205" text-anchor="middle">${i + 1}</text>` : ''}`).join('')}</svg>`;
 }
 
-const MENU = { hlas: 'Tvoje texty, pravidla a co se o tvém stylu ví', vztahy: 'Kdo ke komu co cítí a co tají, kapitolu po kapitole', znalosti: 'Tajemství a co která postava ví, tuší nebo si myslí špatně', linky: 'Hlavní a vedlejší linky a kde se objevují', svet: 'Místa, pravidla a rozhodnutí, která platí', krivky: 'Napětí, blízkost, humor a další po kapitolách', studio: 'Rozhovor s dramaturgem, kritikem, koučkou a dalšími', rada: 'Víc nezávislých posudků a jejich souhrn', kdyby: 'Zkoušení jiných verzí děje mimo rukopis', vydani: 'Stažení knihy, anotace, dopis nakladatelství', nastaveni: 'AI, vzhled, záloha, knihy' };
+const MENU = { hlas: 'Tvoje texty, pravidla a co se o tvém stylu ví', linky: 'Hlavní a vedlejší linky a kde se objevují', svet: 'Místa, pravidla a rozhodnutí, která platí', krivky: 'Napětí, blízkost, humor a další po kapitolách', studio: 'Rozhovor s dramaturgem, kritikem, koučkou a dalšími', rada: 'Víc nezávislých posudků a jejich souhrn', kdyby: 'Zkoušení jiných verzí děje mimo rukopis', vydani: 'Stažení knihy, anotace, dopis nakladatelství', nastaveni: 'AI, vzhled, záloha, knihy' };
 
 Object.assign(OBR, {
-  znalosti: () => znalostiHtml(),
   vice: () => `<div class="sloup"><h1>Více</h1><article class="list"><ul class="radky">${Object.entries(MENU).map(([k, p]) => `<li><button class="karta-btn" data-a="jdi" data-t="${k}"><b>${TITULY[k]}</b><br><span class="s">${p}</span></button></li>`).join('')}</ul></article></div>`,
-
-  vztahy() {
-    const b = kniha(), k = b.chapters.find(c => c.id === mapaKap) || b.chapters[b.chapters.length - 1], i = b.chapters.indexOf(k), v = vztahyK(b, k, true);
-    const jm = b.characters.filter(c => c.name.trim());
-    return `<div class="sloup"><h1>Vztahy</h1><p>Zapisují se samy při kontrole kapitoly. Každý směr zvlášť, protože to, co cítí ona, nemusí cítit on.</p>
-<label class="p">Stav po kapitole: ${e(nazev(b, k))}<input type="range" id="mapa-cas" min="0" max="${b.chapters.length - 1}" value="${i}"${b.chapters.length < 2 ? ' disabled' : ''}></label>
-<article class="list">${mapaSvg(b, v)}</article>
-<ul class="radky">${v.map(r => `<li class="sek"><h3>${e(r.from)} → ${e(r.to)}</h3><p class="s">Poslední změna: ${e(nazev(b, r.ch))}</p><div class="dva">${sel(`re.${r.ch.id}.${r.n}.kind`, 'Vztah', DRUHY_VZTAHU)}${sel(`re.${r.ch.id}.${r.n}.strength`, 'Síla', [1, 2, 3, 4, 5])}</div>${inp(`re.${r.ch.id}.${r.n}.feels`, 'Co cítí')}${inp(`re.${r.ch.id}.${r.n}.shows`, 'Co dává najevo')}${inp(`re.${r.ch.id}.${r.n}.hides`, 'Co tají nebo co si jen myslí')}<div><button class="b t zle" data-a="smaz-vztah" data-id="${r.ch.id}" data-n="${r.n}">Smazat</button></div></li>`).join('')}</ul>
-${jm.length > 1 ? `<form class="sek" data-f="vztah"><h2>Přidat vztah od téhle kapitoly</h2><div class="dva"><label class="p">Kdo<select name="x">${jm.map(n => `<option value="${n.id}">${e(n.name)}</option>`).join('')}</select></label><label class="p">Ke komu<select name="y">${jm.map((n, q) => `<option value="${n.id}"${q === 1 ? ' selected' : ''}>${e(n.name)}</option>`).join('')}</select></label><label class="p">Vztah<select name="z">${DRUHY_VZTAHU.map(n => `<option>${n}</option>`).join('')}</select></label></div><div><button class="b">Přidat vztah</button></div></form>` : ''}</div>`;
-  },
 
   linky() {
     const b = kniha();
@@ -403,7 +370,6 @@ async function nactiRukopis(f) {
 let smazLinkuZ = [];
 const smaz = (kde, id) => { const b = kniha(), typ = Object.keys(KDE_KOSE).find(k => KDE_KOSE[k] === kde), x = b[kde].find(q => q.id === id); if (x && typ) doKose(typ, x, typ === 'linka' ? { kapitoly: smazLinkuZ } : {}); b[kde] = b[kde].filter(x => x.id !== id); zmena(); kresli(); };
 Object.assign(AKCE, {
-  'smaz-vztah': d => { const c = kniha().chapters.find(x => x.id === d.id), r = c.rels[+d.n]; doKose('vztah', { ...r, name: `${r.from} → ${r.to}` }, { kapitola: c.id }); c.rels.splice(+d.n, 1); zmena(); kresli(); },
   'nova-linka': () => { const b = kniha(); b.lines.push({ id: uid(), name: '', kind: b.lines.length ? 'Vedlejší' : 'Hlavní', status: 'Nápad', note: '', color: BARVY[b.lines.length % BARVY.length] }); zmena(); kresli(); },
   'linka-kap': (d, el) => { const c = kniha().chapters.find(x => x.id === d.k); c.lines = el.checked ? [...c.lines, d.id] : c.lines.filter(x => x !== d.id); zmena(); kresli(); },
   'smaz-linku': async d => { if (!await potvrd('Smazat dějovou linku?', 'Text kapitol se nezmění.', 'Smazat')) return; smazLinkuZ = kniha().chapters.filter(c => c.lines.includes(d.id)).map(c => c.id); kniha().chapters.forEach(c => { c.lines = c.lines.filter(x => x !== d.id); }); smaz('lines', d.id); },
@@ -470,9 +436,9 @@ Object.assign(AKCE, {
   'ps-ano': d => { kniha().psych.find(x => x.id === d.id).stav = 'ano'; zmena(); kresli(); },
   'ps-ne': d => { kniha().psych.find(x => x.id === d.id).stav = 'ne'; zmena(); kresli(); },
   'ps-ukaz': d => { const p = kniha().psych.find(x => x.id === d.id); if (!kniha().chapters.some(c => c.id === p.ch)) return hlas('Ta kapitola už v knize není.'); chId = p.ch; jdi('psani'); skoc(p.quote); },
-  'zn-smaz': d => { kniha().facts.find(f => f.id === d.id).lide[d.k].splice(+d.n, 1); zmena(); kresli(); },
-  'taji-smaz': d => { kniha().facts.find(f => f.id === d.id).taji.splice(+d.n, 1); zmena(); kresli(); },
-  'fakt-smaz': d => { const b = kniha(), f = b.facts.find(x => x.id === d.id); for (const c of b.chapters) c.smazane = [...c.smazane, norma(f.text)].slice(-60); smaz('facts', d.id); },
+
+
+
   'smaz-pozn': d => { const c = kap(); doKose('pozn', c.notes[+d.n], { kapitola: c.id }); c.notes.splice(+d.n, 1); zmena(); kresli(); },
   async poznamka() { const ch = kap(), q = ch.text.slice(...vyber).trim(); if (!q) return hlas('Nejdřív v textu označ místo, ke kterému poznámka patří.'); if (await okno({ nadpis: 'Poznámka k označenému', telo: '<label class="p">Poznámka<textarea id="pozn"></textarea></label>', akce: [['ok', 'Uložit poznámku', 'hl'], ['', 'Zrušit', 't']] }) !== 'ok') return; const t = document.getElementById('pozn').value.trim(); if (t) { ch.notes.push({ quote: q, text: t }); zmena(); kresli(); } },
   async korektura() { const ch = kap(); if (!ch.text.trim()) return hlas('Kapitola je zatím prázdná.'); const r = await ai(PROMPTY.korektura(ch), { popis: 'Dělám korekturu', json: true }); if (r) { if (!seznam(r.edits).length) hlas('Korektorka nenašla žádnou chybu.'); else await posudZmeny(ch, r.edits, 'Korektura'); } },
@@ -505,24 +471,9 @@ document.addEventListener('change', async ev => {
   if (t.id === 'profil' && t.files[0]) { try { await nactiProfil(t.files[0]); } catch { hlas('Tenhle soubor není autorský profil.'); } finally { t.value = ''; } }
   if (t.id === 'rada-kde') radaKde = t.value;
   if (t.dataset.b && t.dataset.b.startsWith('cu.')) kresli();
-  if (/^(re|li|sv)\./.test(t.dataset.b || '') && t.tagName === 'SELECT') kresli();
+  if (/^(li|sv)\./.test(t.dataset.b || '') && t.tagName === 'SELECT') kresli();
   if (t.id === 'foto' && t.files[0]) { const c = kniha().characters.find(x => x.id === postavaId); try { c.photo = await zmensi(t.files[0], 480); zmena(); kresli(); } catch { hlas('Tenhle obrázek nejde otevřít. Zkus JPG nebo PNG.'); } }
   if (t.id === 'rukopis' && t.files[0]) { try { const b = await nactiRukopis(t.files[0]); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); S.books.push(b); S.current = b.id; chId = null; zmena(); jdi('osnova'); hlas(`Rukopis je nahraný jako nová kniha. Kapitol: ${b.chapters.length}.`, 7000); } catch { hlas('Ze souboru se nepodařilo přečíst žádný text. Zkus .docx, .txt nebo .md.', 7000); } finally { t.value = ''; } }
-});
-document.addEventListener('input', ev => { if (ev.target.id === 'mapa-cas') { mapaKap = kniha().chapters[+ev.target.value].id; kresli(); document.getElementById('mapa-cas').focus(); } });
-document.addEventListener('submit', ev => {
-  if (ev.target.dataset.f === 'fakt') { const x = ev.target.x.value.trim(); if (x) { kniha().facts.unshift({ id: uid(), text: x, od: '', ctenar: '', lide: {}, taji: [], rucne: true }); zmena(); kresli(); } return; }
-  if (ev.target.dataset.f === 'zna') {
-    const q = ev.target, f = kniha().facts.find(x => x.id === q.dataset.id); f.rucne = true;
-    if (q.stav.value === 'taji') { if (!q.pred.value || q.pred.value === q.kdo.value) return hlas('Vyber, před kým to tají.'); f.taji.push({ kdo: q.kdo.value, pred: [q.pred.value], od: q.od.value, rucne: true }); } else { const l = f.lide[q.kdo.value] = (f.lide[q.kdo.value] || []).filter(z => z.od !== q.od.value); l.push({ stav: q.stav.value, od: q.od.value, jak: q.jak.value.trim(), rucne: true }); }
-    zmena(); kresli(); return;
-  }
-  if (ev.target.dataset.f !== 'vztah') return;
-  const b = kniha(), f = ev.target, k = b.chapters.find(c => c.id === mapaKap) || b.chapters[b.chapters.length - 1];
-  if (f.x.value === f.y.value) return hlas('Vyber dvě různé postavy.');
-  const X = b.characters.find(c => c.id === f.x.value), Y = b.characters.find(c => c.id === f.y.value);
-  k.rels = k.rels.filter(r => !(r.fromId === X.id && r.toId === Y.id));
-  k.rels.push({ from: X.name, to: Y.name, fromId: X.id, toId: Y.id, kind: f.z.value, strength: 3, feels: '', shows: '', hides: '', rucne: true }); zmena(); kresli();
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !DLG.open) document.body.classList.remove('klid'); if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('g[data-a]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 // přetahování kapitol myší v levém panelu
