@@ -64,7 +64,7 @@ function denik() { // synchronní pojistka: při zavření už databáze nemusí
 
 let zmenaOd = 0; // od kdy čeká něco na zálohu
 function zmena() {
-  S.rev++; ulozeno = false; clearTimeout(uklada); uklada = setTimeout(uloz, 500);
+  S.rev++; ulozeno = false; uklidPozdeji(); clearTimeout(uklada); uklada = setTimeout(uloz, 500);
   const b = kniha(), d = new Date().toISOString().slice(0, 10);
   clearTimeout(logCas); logCas = setTimeout(() => { b.log[d] = b.chapters.reduce((s, c) => s + slova(c.text).length, 0); }, 400);
   if (Zaloha.zapnuta() && zalohaStav !== 'konflikt') { clearTimeout(zalohaCas); if (!zmenaOd) zmenaOd = Date.now(); zalohaCas = setTimeout(() => zalohuj(), UCET ? (Date.now() - zmenaOd > 60000 ? 500 : 8000) : 60000); }
@@ -138,7 +138,7 @@ async function ztratOkno() {
   neaktivni = true; vlastnim = false; kresliUlozeni(); if (prace) prace.ctl.abort();
   if (DLG.open) { DLG.close(); await new Promise(r => setTimeout(r, 50)); } // ať doběhne zavření předchozího okna
   await okno({ nadpis: 'Píšeš teď v jiném okně', telo: '<p>Tohle okno čeká, aby se verze nepřepsaly. Co v něm bylo rozepsané, je uložené.</p>', akce: [['tady', 'Pokračovat tady', 'hl']], bezEsc: true });
-  await zaberOkno(); const s = await Uloziste.nacti(); if (s) S = s; ulozeno = true; kresli(); kresliUlozeni();
+  await zaberOkno(); const s = await Uloziste.nacti(); if (s) S = s; zapamatujTexty(true); ulozeno = true; kresli(); kresliUlozeni();
 }
 
 // ---------- verze kapitol ----------
@@ -171,7 +171,7 @@ async function nahradStav(novy, proc) { // jediná cesta, kterou se vymění cel
   const n = doplnStav(kopie(novy)); n.v = 2; n.rev = Math.max(n.rev || 0, S.rev) + 1;
   const mam = new Map(vsechnyKapitoly(S).map(c => [c.id, c.versions || []]));
   for (const c of vsechnyKapitoly(n)) { if (!(c.versions || []).length && mam.has(c.id)) c.versions = mam.get(c.id); spinave.add(c.id); }
-  S = n; chId = null; postavaId = null; talkId = null; ulozeno = false; await uloz(); kresli();
+  S = n; zapamatujTexty(true); chId = null; postavaId = null; talkId = null; ulozeno = false; await uloz(); kresli();
 }
 
 // ---------- koš ----------
@@ -188,9 +188,9 @@ function zKose(id) {
   else if (x.typ === 'ukazka') S.voice.samples.push(x.data);
   else {
     const b = S.books.find(k => k.id === x.kniha) || kniha(), c = b.chapters.find(k => k.id === x.kapitola);
-    if (x.typ === 'kapitola') { b.chapters.splice(Math.min(x.kde ?? 1e9, b.chapters.length), 0, x.data); b.threads.push(...(x.nitky || []).filter(t => !b.threads.some(q => q.id === t.id))); spinave.add(x.data.id); }
+    if (x.typ === 'kapitola') { b.chapters.splice(Math.min(x.kde ?? 1e9, b.chapters.length), 0, x.data); b.threads.push(...(x.nitky || []).filter(t => !b.threads.some(q => q.id === t.id))); spinave.add(x.data.id); vratSKapitolou(b, x); }
     else if (x.typ === 'linka') { b.lines.push(x.data); for (const k of b.chapters) if ((x.kapitoly || []).includes(k.id)) k.lines.push(x.data.id); }
-    else if (KDE_KOSE[x.typ]) b[KDE_KOSE[x.typ]].push(x.data);
+    else if (KDE_KOSE[x.typ]) { if (x.auto) { delete x.data.from; b.psych.push(...(x.psych || [])); } b[KDE_KOSE[x.typ]].push(x.data); } // co si vrátí sama, to už úklid nechá být
     else if (!c) return hlas('Nejdřív vrať kapitolu, ke které to patří.');
     else if (x.typ === 'pozn') c.notes.push(x.data); else if (x.typ === 'vztah') c.rels.push(x.data);
     else if (x.typ === 'navrh') { if (c.navrh) return hlas('V té kapitole už jeden návrh čeká. Nejdřív ho vyřeš.'); c.navrh = x.data; }

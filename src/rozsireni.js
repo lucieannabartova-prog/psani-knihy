@@ -449,7 +449,7 @@ Object.assign(AKCE, {
     const kde = (d.q === 'kniha' ? b.chapters : [kap()]).filter(c => c.text.includes(q)), n = kde.reduce((s, c) => s + c.text.split(q).length - 1, 0);
     if (!n) return hlas('Přesně tohle v textu není.');
     if (!await potvrd('Nahradit?', `„${q}“ se nahradí za „${z}“. Výskytů: ${n}, kapitol: ${kde.length}.`, 'Nahradit')) return;
-    kde.forEach(c => { verze(c, 'před nahrazením'); c.text = c.text.split(q).join(z); }); zmena(); kresli(); hlas(`Nahrazeno: ${n}×.`);
+    kde.forEach(c => { verze(c, 'před nahrazením'); c.text = c.text.split(q).join(z); minule.set(c.id, c.text); }); zmena(); kresli(); hlas(`Nahrazeno: ${n}×.`);
   },
   klid: () => { document.body.classList.toggle('klid'); if (document.body.classList.contains('klid')) { const t = document.getElementById('text'); if (t) t.focus(); } },
   panel: d => { document.body.classList.toggle('bez-' + d.q); },

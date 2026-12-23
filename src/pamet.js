@@ -68,9 +68,11 @@ function zapisKontrolu(b, ch, r, h) {
   ch.states = seznam(r.states).map(x => ({ name: txt(x.name), state: txt(x.state), z: zdroj(x.scene) })).filter(x => x.name && x.state);
   for (const w of seznam(r.threads_opened).map(txt)) if (w && nesmazane(w) && !b.threads.some(t => stejneJmeno(t.what, w))) b.threads.push({ id: uid(), what: w, opened: ch.id, closed: '', z: zdroj(0) });
   for (const t of b.threads) { if (t.closed === ch.id) t.closed = ''; if (seznam(r.threads_closed).includes(t.id) && t.closed !== 'rucne') t.closed = ch.id; }
-  for (const c of seznam(r.new_characters)) { const n = txt(c.name).trim(); if (n && !kdoJe(b, n) && !b.suggested.some(x => stejneJmeno(x.name, n))) b.suggested.push({ id: uid(), name: n, role: txt(c.role), looks: txt(c.looks), traits: txt(c.traits), speech: txt(c.speech) }); }
+  for (const c of seznam(r.new_characters)) { const n = txt(c.name).trim(); if (n && !kdoJe(b, n) && !b.suggested.some(x => stejneJmeno(x.name, n))) b.suggested.push({ id: uid(), name: n, role: txt(c.role), looks: txt(c.looks), traits: txt(c.traits), speech: txt(c.speech), from: ch.id }); }
   const kr = r.curve || {}; for (const k in KRIVKY) if (!ch.curveR[k] && Number.isFinite(+kr[k]) && kr[k] !== '' && kr[k] != null) ch.curve[k] = Math.max(0, Math.min(10, Math.round(+kr[k])));
   texty.forEach((_, n) => { const m = ch.scenes[n], a = seznam(r.scenes)[n] || {}; for (const [k] of POLE_SCENY) if (!m.r[k] && txt(a[k])) m[k] = txt(a[k]); });
+  // co už z téhle kapitoly zmizelo, ze světa knihy odejde do koše
+  for (const id of seznam(r.world_gone)) { const w = b.world.find(x => x.id === id && x.from === ch.id && x.status !== 'Potvrzený fakt'); if (w && !zminkaSveta(ch.text, w) && presunNeboVezmi(b, ch, w, t => zminkaSveta(t, w))) { b.world = b.world.filter(x => x !== w); S.kos.unshift({ id: uid(), typ: 'svet', at: Date.now(), kniha: b.id, nazev: w.name, data: kopie(w), auto: true }); } }
   for (const w of seznam(r.world)) if (txt(w.name) && nesmazane(w.name) && !b.world.some(x => stejneJmeno(x.name, txt(w.name)))) b.world.push({ id: uid(), name: txt(w.name), kind: DRUHY_SVETA.find(d => stejneJmeno(d, txt(w.kind))) || 'Jiné', text: txt(w.text), status: 'Nejistá informace', from: ch.id, z: zdroj(w.scene) });
   // psychologické závěry: jen s dohledatelným místem v textu a jen jako návrh
   b.psych = b.psych.filter(x => !(x.ch === ch.id && x.stav === 'ceka'));

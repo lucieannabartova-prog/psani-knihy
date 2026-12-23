@@ -432,7 +432,7 @@ const AKCE = {
   'skoc-text': d => skoc(d.q),
   verze: d => { const c = kap(), v = c.versions[+d.n].text; if (prace) return hlas('Nejdřív nech AI dokončit práci.'); verze(c, 'před vrácením'); c.text = v; zmena(); kresli(); hlas('Starší verze je zpátky.'); },
   'kap-nahoru': () => posun(-1), 'kap-dolu': () => posun(1),
-  async 'smaz-kap'() { const b = kniha(), c = kap(); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if ((c.text.trim() || c.brief.trim()) && !await potvrd(`Smazat „${nazev(b, c)}“?`, 'Přesune se do koše i se staršími verzemi.', 'Smazat')) return; doKose('kapitola', c, { kde: b.chapters.indexOf(c), nitky: b.threads.filter(t => t.opened === c.id) }); b.chapters = b.chapters.filter(x => x !== c); if (!b.chapters.length) b.chapters.push(novaKapitola('1. kapitola')); b.threads = b.threads.filter(t => t.opened !== c.id); b.threads.forEach(t => { if (t.closed === c.id) t.closed = ''; }); chId = null; zmena(); kresli(); },
+  'smaz-kap': () => smazKapitolu(),
   async vetve() { const b = kniha(), c = kap(); if (!c.text.trim() && !c.brief.trim()) return hlas('Nejdřív něco napiš, ať je z čeho pokračovat.'); const r = await ai(PROMPTY.vetve(b, S.voice, c), { popis: 'Vymýšlím, kam to může jít', json: true, psat: true }); if (r) { c.branches = seznam(r.branches).filter(x => x && txt(x.brief)); zmena(); kresli(); } },
   'vezmi-vetev': d => { const b = kniha(), c = kap(), v = c.branches[+d.n]; novaKap({ title: txt(v.title), brief: txt(v.brief) }, b.chapters.indexOf(c)); },
   async posudek() { const b = kniha(), c = kap(); if (!c.text.trim()) return hlas('Kapitola je zatím prázdná.'); const r = await ai(PROMPTY.posudek(b, S.voice, c), { popis: 'Čtu kapitolu jako čtenářka a kritička', json: true }); if (r) { c.review = r; zmena(); kresli(); } },
@@ -544,11 +544,11 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('selectionchange', () => { const t = document.getElementById('text'); if (t && document.activeElement === t) vyber = [t.selectionStart, t.selectionEnd]; });
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) { denik(); if (UCET && Zaloha.zapnuta() && S.rev !== Nast.data.ghRev && zalohaStav !== 'konflikt') return zalohuj(); return uloz(); }
+  if (document.hidden) { uklidTextu(true); denik(); if (UCET && Zaloha.zapnuta() && S.rev !== Nast.data.ghRev && zalohaStav !== 'konflikt') return zalohuj(); return uloz(); }
   if (bezUloziste || neaktivni) return;
   const v = await DB.get('vlastnik').catch(() => OKNO); if (v && v !== OKNO) ztratOkno();
 });
-addEventListener('pagehide', () => { denik(); uloz(); });
+addEventListener('pagehide', () => { uklidTextu(true); denik(); uloz(); });
 addEventListener('beforeunload', ev => { denik(); if (prace || chybaUlozeni) ev.preventDefault(); });
 
 (async () => {
@@ -561,6 +561,7 @@ addEventListener('beforeunload', ev => { denik(); if (prace || chybaUlozeni) ev.
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     denniSnimek().catch(() => {});
   } catch (x) { chybaUlozeni = true; console.error(x); }
+  zapamatujTexty(true);
   if (UCET) { // na novém zařízení nejdřív počkat na knihu z účtu
     if (!S.rev) { document.getElementById('v').innerHTML = '<p style="padding:2rem 1rem">Načítám tvou knihu…</p>'; await Promise.race([sladZalohu(), new Promise(r => setTimeout(r, 12000))]); kresli(); } else { kresli(); sladZalohu(); }
     return;

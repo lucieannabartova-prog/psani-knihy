@@ -19,6 +19,7 @@ Celá aplikace je v souboru `index.html`; `sw.js`, `manifest.webmanifest` a ikon
 - `server/` – nepovinný server, který drží klíč ke Claude mimo prohlížeč
 - `src/ucet.js` – podoba pro Claude: AI přes účet bez klíče a kniha uložená v účtu (`sestav.py` ji skládá do `ucet/`)
 - `src/pamet.js` – paměť knihy: scény, psychologie postav, dopady změn, vyhledávání
+- `src/uklid.js` – co zmizí spolu se smazaným textem nebo kapitolou
 - `testy/` – zkoušky, že se text neztratí a paměť knihy sedí
 - `src/app.js`, `src/app.css` – obrazovky a vzhled
 

@@ -11,7 +11,7 @@ for fam, slug, styles in [('Literata Variable', 'literata', ['normal', 'italic']
         for sub, rng in [('latin-ext', EXT), ('latin', LAT)]:
             b = base64.b64encode((src / f'fonts/{slug}-{sub}-wght-{st}.woff2').read_bytes()).decode()
             fonts += f'@font-face{{font-family:"{fam}";font-style:{st};font-weight:400 900;font-display:swap;src:url(data:font/woff2;base64,{b}) format("woff2");unicode-range:{rng}}}\n'
-js = "'use strict';\n" + '\n'.join(r(f) for f in ('prompts.js', 'core.js', 'ucet.js', 'ochrana.js', 'pamet.js', 'app.js', 'rozsireni.js'))
+js = "'use strict';\n" + '\n'.join(r(f) for f in ('prompts.js', 'core.js', 'ucet.js', 'ochrana.js', 'pamet.js', 'uklid.js', 'app.js', 'rozsireni.js'))
 assert '</script' not in js
 out = r('index.html').replace('/*FONTS*/', fonts).replace('/*CSS*/', r('app.css')).replace('/*JS*/', js)
 (src.parent / 'index.html').write_text(out, encoding='utf8')

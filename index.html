@@ -375,6 +375,7 @@ Vrať jen JSON v tomhle tvaru:
 "timeline":[{"when":"den nebo čas","what":"událost","flashback":false,"scene":1}],
 "scenes":[{"pov":"","where":"","when":"","present":"kdo tam je","purpose":"k čemu scéna v příběhu je","mood":""}],
 "world":[{"name":"","kind":"Místo|Organizace|Rodina|Předmět|Událost v minulosti|Pravidlo světa|Pojem|Jiné","text":"co o tom text říká","scene":1}],
+"world_gone":["id z drive_zapsano_z_teto_kapitoly, co už v kapitole není"],
 "curve":{"tension":0,"closeness":0,"trust":0,"attraction":0,"conflict":0,"sadness":0,"humor":0,"fear":0,"hope":0,"info":0},
 "explained":[{"term":"co se čtenář nově dozvěděl nebo mu bylo vysvětleno","how":"jak, pár slovy","scene":1}],
 "threads_opened":["nová otázka nebo slib čtenáři, který se musí později vyřešit"],
@@ -384,7 +385,7 @@ Vrať jen JSON v tomhle tvaru:
 "new_characters":[{"name":"","role":"","looks":"","traits":"","speech":""}]}
 Do new_characters dej jen pojmenované postavy, které nemají kartu a nejspíš se vrátí. Do threads_opened nedávej nitky, které už v seznamu jsou.${profilBlok(voice)} Scenes jsou v pořadí, jak je odděluje řádek ***, scene je číslo scény. Do psychology nejvýš 5 závěrů, které opravdu plynou z textu, bez diagnóz a nálepek. Žádné trauma, růst ani uzdravení, které v textu není. Prázdný seznam je v pořádku. Do world jen to, co se nejspíš vrátí a ještě v seznamu není. Curve je tvůj odhad 0 až 10 za celou kapitolu.`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, ch)}\n${dejBlok(b, ch)}
-${schvalne.length ? `<autorka_uz_rekla_ze_je_to_schvalne>\n${schvalne.map(x => '- ' + x).join('\n')}\n</autorka_uz_rekla_ze_je_to_schvalne>\n` : ''}<kapitola>
+${schvalne.length ? `<autorka_uz_rekla_ze_je_to_schvalne>\n${schvalne.map(x => '- ' + x).join('\n')}\n</autorka_uz_rekla_ze_je_to_schvalne>\n` : ''}${b.world.some(w => w.from === ch.id) ? `<drive_zapsano_z_teto_kapitoly>\n${b.world.filter(w => w.from === ch.id).map(w => `- [${w.id}] ${w.name}: ${w.text}`).join('\n')}\n</drive_zapsano_z_teto_kapitoly>\n` : ''}<kapitola>
 ${hlavickaKapitoly(ch)}
 ${ch.text}
 </kapitola>`,
@@ -984,7 +985,7 @@ function denik() { // synchronní pojistka: při zavření už databáze nemusí
 
 let zmenaOd = 0; // od kdy čeká něco na zálohu
 function zmena() {
-  S.rev++; ulozeno = false; clearTimeout(uklada); uklada = setTimeout(uloz, 500);
+  S.rev++; ulozeno = false; uklidPozdeji(); clearTimeout(uklada); uklada = setTimeout(uloz, 500);
   const b = kniha(), d = new Date().toISOString().slice(0, 10);
   clearTimeout(logCas); logCas = setTimeout(() => { b.log[d] = b.chapters.reduce((s, c) => s + slova(c.text).length, 0); }, 400);
   if (Zaloha.zapnuta() && zalohaStav !== 'konflikt') { clearTimeout(zalohaCas); if (!zmenaOd) zmenaOd = Date.now(); zalohaCas = setTimeout(() => zalohuj(), UCET ? (Date.now() - zmenaOd > 60000 ? 500 : 8000) : 60000); }
@@ -1058,7 +1059,7 @@ async function ztratOkno() {
   neaktivni = true; vlastnim = false; kresliUlozeni(); if (prace) prace.ctl.abort();
   if (DLG.open) { DLG.close(); await new Promise(r => setTimeout(r, 50)); } // ať doběhne zavření předchozího okna
   await okno({ nadpis: 'Píšeš teď v jiném okně', telo: '<p>Tohle okno čeká, aby se verze nepřepsaly. Co v něm bylo rozepsané, je uložené.</p>', akce: [['tady', 'Pokračovat tady', 'hl']], bezEsc: true });
-  await zaberOkno(); const s = await Uloziste.nacti(); if (s) S = s; ulozeno = true; kresli(); kresliUlozeni();
+  await zaberOkno(); const s = await Uloziste.nacti(); if (s) S = s; zapamatujTexty(true); ulozeno = true; kresli(); kresliUlozeni();
 }
 
 // ---------- verze kapitol ----------
@@ -1091,7 +1092,7 @@ async function nahradStav(novy, proc) { // jediná cesta, kterou se vymění cel
   const n = doplnStav(kopie(novy)); n.v = 2; n.rev = Math.max(n.rev || 0, S.rev) + 1;
   const mam = new Map(vsechnyKapitoly(S).map(c => [c.id, c.versions || []]));
   for (const c of vsechnyKapitoly(n)) { if (!(c.versions || []).length && mam.has(c.id)) c.versions = mam.get(c.id); spinave.add(c.id); }
-  S = n; chId = null; postavaId = null; talkId = null; ulozeno = false; await uloz(); kresli();
+  S = n; zapamatujTexty(true); chId = null; postavaId = null; talkId = null; ulozeno = false; await uloz(); kresli();
 }
 
 // ---------- koš ----------
@@ -1108,9 +1109,9 @@ function zKose(id) {
   else if (x.typ === 'ukazka') S.voice.samples.push(x.data);
   else {
     const b = S.books.find(k => k.id === x.kniha) || kniha(), c = b.chapters.find(k => k.id === x.kapitola);
-    if (x.typ === 'kapitola') { b.chapters.splice(Math.min(x.kde ?? 1e9, b.chapters.length), 0, x.data); b.threads.push(...(x.nitky || []).filter(t => !b.threads.some(q => q.id === t.id))); spinave.add(x.data.id); }
+    if (x.typ === 'kapitola') { b.chapters.splice(Math.min(x.kde ?? 1e9, b.chapters.length), 0, x.data); b.threads.push(...(x.nitky || []).filter(t => !b.threads.some(q => q.id === t.id))); spinave.add(x.data.id); vratSKapitolou(b, x); }
     else if (x.typ === 'linka') { b.lines.push(x.data); for (const k of b.chapters) if ((x.kapitoly || []).includes(k.id)) k.lines.push(x.data.id); }
-    else if (KDE_KOSE[x.typ]) b[KDE_KOSE[x.typ]].push(x.data);
+    else if (KDE_KOSE[x.typ]) { if (x.auto) { delete x.data.from; b.psych.push(...(x.psych || [])); } b[KDE_KOSE[x.typ]].push(x.data); } // co si vrátí sama, to už úklid nechá být
     else if (!c) return hlas('Nejdřív vrať kapitolu, ke které to patří.');
     else if (x.typ === 'pozn') c.notes.push(x.data); else if (x.typ === 'vztah') c.rels.push(x.data);
     else if (x.typ === 'navrh') { if (c.navrh) return hlas('V té kapitole už jeden návrh čeká. Nejdřív ho vyřeš.'); c.navrh = x.data; }
@@ -1319,9 +1320,11 @@ function zapisKontrolu(b, ch, r, h) {
   ch.states = seznam(r.states).map(x => ({ name: txt(x.name), state: txt(x.state), z: zdroj(x.scene) })).filter(x => x.name && x.state);
   for (const w of seznam(r.threads_opened).map(txt)) if (w && nesmazane(w) && !b.threads.some(t => stejneJmeno(t.what, w))) b.threads.push({ id: uid(), what: w, opened: ch.id, closed: '', z: zdroj(0) });
   for (const t of b.threads) { if (t.closed === ch.id) t.closed = ''; if (seznam(r.threads_closed).includes(t.id) && t.closed !== 'rucne') t.closed = ch.id; }
-  for (const c of seznam(r.new_characters)) { const n = txt(c.name).trim(); if (n && !kdoJe(b, n) && !b.suggested.some(x => stejneJmeno(x.name, n))) b.suggested.push({ id: uid(), name: n, role: txt(c.role), looks: txt(c.looks), traits: txt(c.traits), speech: txt(c.speech) }); }
+  for (const c of seznam(r.new_characters)) { const n = txt(c.name).trim(); if (n && !kdoJe(b, n) && !b.suggested.some(x => stejneJmeno(x.name, n))) b.suggested.push({ id: uid(), name: n, role: txt(c.role), looks: txt(c.looks), traits: txt(c.traits), speech: txt(c.speech), from: ch.id }); }
   const kr = r.curve || {}; for (const k in KRIVKY) if (!ch.curveR[k] && Number.isFinite(+kr[k]) && kr[k] !== '' && kr[k] != null) ch.curve[k] = Math.max(0, Math.min(10, Math.round(+kr[k])));
   texty.forEach((_, n) => { const m = ch.scenes[n], a = seznam(r.scenes)[n] || {}; for (const [k] of POLE_SCENY) if (!m.r[k] && txt(a[k])) m[k] = txt(a[k]); });
+  // co už z téhle kapitoly zmizelo, ze světa knihy odejde do koše
+  for (const id of seznam(r.world_gone)) { const w = b.world.find(x => x.id === id && x.from === ch.id && x.status !== 'Potvrzený fakt'); if (w && !zminkaSveta(ch.text, w) && presunNeboVezmi(b, ch, w, t => zminkaSveta(t, w))) { b.world = b.world.filter(x => x !== w); S.kos.unshift({ id: uid(), typ: 'svet', at: Date.now(), kniha: b.id, nazev: w.name, data: kopie(w), auto: true }); } }
   for (const w of seznam(r.world)) if (txt(w.name) && nesmazane(w.name) && !b.world.some(x => stejneJmeno(x.name, txt(w.name)))) b.world.push({ id: uid(), name: txt(w.name), kind: DRUHY_SVETA.find(d => stejneJmeno(d, txt(w.kind))) || 'Jiné', text: txt(w.text), status: 'Nejistá informace', from: ch.id, z: zdroj(w.scene) });
   // psychologické závěry: jen s dohledatelným místem v textu a jen jako návrh
   b.psych = b.psych.filter(x => !(x.ch === ch.id && x.stav === 'ceka'));
@@ -1437,6 +1440,92 @@ Vrať jen JSON, scény v pořadí, jak je odděluje řádek ***: {"scenes":[{${V
     };
   },
 });
+
+// Když autorka smaže kapitolu nebo kus textu, zmizí i to, co z něj AI zapsala jinam: svět knihy, postavy, závěry o nich.
+// Maže se jen to, co z té kapitoly vzniklo a co se nikde jinde neobjevuje. Všechno jde do koše. Co založila sama, zůstává.
+
+const slovoKmen = w => { // „Eliška“ najde i Elišku a Elišce, „Marek“ i Markem
+  let k = w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const cele = k.length;
+  k = k.replace(/[aeiouy]+$/, '') || k; if (k.length >= 4) k = /e[ckln]$/.test(k) ? k.slice(0, -2) : k.slice(0, -1);
+  return [k, cele + 3];
+};
+const slovaTextu = t => slova(t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+const jeSlovo = (w, txtSlova) => { const [k, max] = slovoKmen(w); return txtSlova.some(s => s.startsWith(k) && s.length <= max); };
+function zminkaPostavy(t, c) {
+  const ts = slovaTextu(t);
+  return [c.name, ...(c.nick || '').split(/[,;]/), ...(c.byvala || [])].filter(n => n.trim()).some(n => { const w = slova(n), v = w.filter(x => /^\p{Lu}/u.test(x)); return (v.length ? v : w).some(x => jeSlovo(x, ts)); });
+}
+function zminkaSveta(t, x) { // všechna slova názvu v jednom odstavci
+  const w = slova(x.name), d = w.filter(q => q.length > 2), n = d.length ? d : w;
+  return !!n.length && t.split(/\n+/).some(o => { const ts = slovaTextu(o); return n.every(q => jeSlovo(q, ts)); });
+}
+const jinde = (b, ch, f) => b.chapters.find(c => c !== ch && f(c.text)) || null;
+function presunNeboVezmi(b, ch, x, f) { // objevuje se i jinde: zůstane a patří té druhé kapitole
+  const c = jinde(b, ch, f); if (c) { x.from = c.id; delete x.z; return false; } return true;
+}
+
+// ---------- celá kapitola ----------
+function coSKapitolou(b, ch) {
+  const svet = b.world.filter(w => w.from === ch.id && !jinde(b, ch, t => zminkaSveta(t, w)));
+  const postavy = b.characters.filter(c => c.name.trim() && !jinde(b, ch, t => zminkaPostavy(t, c)) && (c.from === ch.id || (!c.from && zminkaPostavy(ch.text, c))));
+  return { svet, postavy };
+}
+async function smazKapitolu() {
+  const b = kniha(), c = kap(); if (prace) return hlas('Nejdřív nech AI dokončit práci.');
+  const { svet, postavy } = coSKapitolou(b, c), vse = [...postavy.map(x => ['characters', x, x.from === c.id]), ...svet.map(x => ['world', x, true])];
+  if (c.text.trim() || c.brief.trim() || vse.length) {
+    const v = await okno({ nadpis: `Smazat „${nazev(b, c)}“?`, telo: `<p>Přesune se do koše i se staršími verzemi.</p>${vse.length ? `<h3>Spolu s ní zmizí</h3>${vse.map(([k, x, a], i) => `<label class="zas"><input type="checkbox" id="sk${i}"${a ? ' checked' : ''}><span>${e(x.name)} <span class="s">${k === 'world' ? 'Svět knihy' : a ? 'Postavy' : 'Postavy, možná jsi ji založila sama'}</span></span></label>`).join('')}<p class="s">Co se objevuje i v jiných kapitolách, zůstane.</p>` : ''}`, akce: [['ano', 'Smazat', 'zle'], ['', 'Nechat být', 't']] });
+    if (v !== 'ano') return;
+  }
+  const pryc = vse.filter((_, i) => { const x = document.getElementById('sk' + i); return x && x.checked; });
+  const s = { world: [], characters: [], suggested: b.suggested.filter(x => x.from === c.id && !jinde(b, c, t => zminkaPostavy(t, x))), psych: [], facts: b.facts.filter(f => f.od === c.id && !f.rucne) };
+  for (const [k, x] of pryc) s[k].push(x);
+  s.psych = b.psych.filter(p => p.ch === c.id || s.characters.some(x => x.id === p.kdo));
+  doKose('kapitola', c, { kde: b.chapters.indexOf(c), nitky: b.threads.filter(t => t.opened === c.id), s: kopie(s) });
+  for (const k in s) { const id = new Set(s[k].map(x => x.id)); b[k] = b[k].filter(x => !id.has(x.id)); }
+  for (const w of b.world) if (w.from === c.id) presunNeboVezmi(b, c, w, t => zminkaSveta(t, w));
+  for (const x of [...b.characters, ...b.suggested]) if (x.from === c.id) presunNeboVezmi(b, c, x, t => zminkaPostavy(t, x));
+  b.chapters = b.chapters.filter(x => x !== c); if (!b.chapters.length) b.chapters.push(novaKapitola('1. kapitola'));
+  b.threads = b.threads.filter(t => t.opened !== c.id); b.threads.forEach(t => { if (t.closed === c.id) t.closed = ''; });
+  minule.delete(c.id); chId = null; zmena(); kresli();
+}
+function vratSKapitolou(b, x) { for (const k in x.s || {}) b[k].push(...x.s[k].filter(q => !b[k].some(y => y.id === q.id))); minule.set(x.data.id, x.data.text); }
+
+// ---------- kus textu ----------
+const minule = new Map(); let uklidCas = 0; // text kapitol, jak byl při posledním úklidu
+function zapamatujTexty(znovu) { if (znovu) minule.clear(); for (const b of S.books) for (const c of b.chapters) if (!minule.has(c.id)) minule.set(c.id, c.text); }
+function uklidPozdeji() { zapamatujTexty(); clearTimeout(uklidCas); uklidCas = setTimeout(uklidTextu, 4000); }
+function uklidTextu(hned) {
+  clearTimeout(uklidCas); if (neaktivni) return;
+  if (prace || (DLG.open && hned !== true)) { if (hned !== true) uklidCas = setTimeout(uklidTextu, 4000); return; }
+  const pryc = [], zpet = []; let zmeneno = false;
+  for (const b of S.books) for (const ch of b.chapters) {
+    const pred = minule.get(ch.id), ted = ch.text; minule.set(ch.id, ted); if (pred == null || pred === ted) continue;
+    for (const x of S.kos.filter(q => q.auto && q.kniha === b.id)) { // text se vrátil: vyjmout a vložit, zpět, starší verze
+      const f = x.typ === 'svet' ? zminkaSveta : zminkaPostavy, kde = KDE_KOSE[x.typ];
+      if (f(ted, x.data) && !f(pred, x.data)) { if (!b[kde].some(q => stejneJmeno(q.name, x.data.name))) { b[kde].push({ ...x.data, from: ch.id }); b.psych.push(...(x.psych || [])); zpet.push(x.data.name); } S.kos = S.kos.filter(q => q !== x); }
+    }
+    const ziveSceny = new Set(sceny(ch) && ch.scenes.map(s => s.id));
+    const zmizel = (x, f) => !f(ted) && (f(pred) || !ted.trim() || (x.z && x.z.s && !ziveSceny.has(x.z.s)));
+    const vezmi = (kde, typ, zm) => {
+      for (const x of b[kde].filter(q => q.from === ch.id && zmizel(q, t => zm(t, q)))) {
+        zmeneno = true; if (!presunNeboVezmi(b, ch, x, t => zm(t, x))) continue;
+        const psych = typ === 'postava' ? b.psych.filter(p => p.kdo === x.id) : [];
+        b.psych = b.psych.filter(p => !psych.includes(p)); b[kde] = b[kde].filter(q => q !== x);
+        const id = uid(); S.kos.unshift({ id, typ, at: Date.now(), kniha: b.id, nazev: x.name, data: kopie(x), auto: true, psych }); pryc.push([x.name, id]);
+      }
+    };
+    vezmi('world', 'svet', zminkaSveta); vezmi('characters', 'postava', zminkaPostavy);
+    const n = b.suggested.length + b.psych.length;
+    b.suggested = b.suggested.filter(x => !((!x.from || x.from === ch.id) && zminkaPostavy(pred, x) && !zminkaPostavy(ted, x) && !jinde(b, ch, t => zminkaPostavy(t, x))));
+    b.psych = b.psych.filter(p => !(p.ch === ch.id && p.stav === 'ceka' && najdi(pred, p.quote) && !najdi(ted, p.quote)));
+    if (b.suggested.length + b.psych.length !== n) zmeneno = true;
+  }
+  if (!pryc.length && !zpet.length && !zmeneno) return;
+  zmena(); if (T !== 'psani' && !DLG.open) kresli(); // při psaní se nesmí ztratit kurzor
+  if (pryc.length) hlas(`S textem zmizelo i: ${pryc.map(x => x[0]).join(', ')}.`, 10000, ['Vrátit', () => { for (const [, id] of pryc) if (S.kos.some(k => k.id === id)) zKose(id); }]);
+  else if (zpet.length) hlas(`S textem se vrátilo i: ${zpet.join(', ')}.`, 6000);
+}
 
 // Obrazovky a ovládání.
 let logCas = 0, S = novyStav(), T = 'psani', chId = null, postavaId = null, talkId = null, fotky = [], prace = null;
@@ -1872,7 +1961,7 @@ const AKCE = {
   'skoc-text': d => skoc(d.q),
   verze: d => { const c = kap(), v = c.versions[+d.n].text; if (prace) return hlas('Nejdřív nech AI dokončit práci.'); verze(c, 'před vrácením'); c.text = v; zmena(); kresli(); hlas('Starší verze je zpátky.'); },
   'kap-nahoru': () => posun(-1), 'kap-dolu': () => posun(1),
-  async 'smaz-kap'() { const b = kniha(), c = kap(); if (prace) return hlas('Nejdřív nech AI dokončit práci.'); if ((c.text.trim() || c.brief.trim()) && !await potvrd(`Smazat „${nazev(b, c)}“?`, 'Přesune se do koše i se staršími verzemi.', 'Smazat')) return; doKose('kapitola', c, { kde: b.chapters.indexOf(c), nitky: b.threads.filter(t => t.opened === c.id) }); b.chapters = b.chapters.filter(x => x !== c); if (!b.chapters.length) b.chapters.push(novaKapitola('1. kapitola')); b.threads = b.threads.filter(t => t.opened !== c.id); b.threads.forEach(t => { if (t.closed === c.id) t.closed = ''; }); chId = null; zmena(); kresli(); },
+  'smaz-kap': () => smazKapitolu(),
   async vetve() { const b = kniha(), c = kap(); if (!c.text.trim() && !c.brief.trim()) return hlas('Nejdřív něco napiš, ať je z čeho pokračovat.'); const r = await ai(PROMPTY.vetve(b, S.voice, c), { popis: 'Vymýšlím, kam to může jít', json: true, psat: true }); if (r) { c.branches = seznam(r.branches).filter(x => x && txt(x.brief)); zmena(); kresli(); } },
   'vezmi-vetev': d => { const b = kniha(), c = kap(), v = c.branches[+d.n]; novaKap({ title: txt(v.title), brief: txt(v.brief) }, b.chapters.indexOf(c)); },
   async posudek() { const b = kniha(), c = kap(); if (!c.text.trim()) return hlas('Kapitola je zatím prázdná.'); const r = await ai(PROMPTY.posudek(b, S.voice, c), { popis: 'Čtu kapitolu jako čtenářka a kritička', json: true }); if (r) { c.review = r; zmena(); kresli(); } },
@@ -1984,11 +2073,11 @@ document.addEventListener('submit', ev => {
 });
 document.addEventListener('selectionchange', () => { const t = document.getElementById('text'); if (t && document.activeElement === t) vyber = [t.selectionStart, t.selectionEnd]; });
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) { denik(); if (UCET && Zaloha.zapnuta() && S.rev !== Nast.data.ghRev && zalohaStav !== 'konflikt') return zalohuj(); return uloz(); }
+  if (document.hidden) { uklidTextu(true); denik(); if (UCET && Zaloha.zapnuta() && S.rev !== Nast.data.ghRev && zalohaStav !== 'konflikt') return zalohuj(); return uloz(); }
   if (bezUloziste || neaktivni) return;
   const v = await DB.get('vlastnik').catch(() => OKNO); if (v && v !== OKNO) ztratOkno();
 });
-addEventListener('pagehide', () => { denik(); uloz(); });
+addEventListener('pagehide', () => { uklidTextu(true); denik(); uloz(); });
 addEventListener('beforeunload', ev => { denik(); if (prace || chybaUlozeni) ev.preventDefault(); });
 
 (async () => {
@@ -2001,6 +2090,7 @@ addEventListener('beforeunload', ev => { denik(); if (prace || chybaUlozeni) ev.
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     denniSnimek().catch(() => {});
   } catch (x) { chybaUlozeni = true; console.error(x); }
+  zapamatujTexty(true);
   if (UCET) { // na novém zařízení nejdřív počkat na knihu z účtu
     if (!S.rev) { document.getElementById('v').innerHTML = '<p style="padding:2rem 1rem">Načítám tvou knihu…</p>'; await Promise.race([sladZalohu(), new Promise(r => setTimeout(r, 12000))]); kresli(); } else { kresli(); sladZalohu(); }
     return;
@@ -2469,7 +2559,7 @@ Object.assign(AKCE, {
     const kde = (d.q === 'kniha' ? b.chapters : [kap()]).filter(c => c.text.includes(q)), n = kde.reduce((s, c) => s + c.text.split(q).length - 1, 0);
     if (!n) return hlas('Přesně tohle v textu není.');
     if (!await potvrd('Nahradit?', `„${q}“ se nahradí za „${z}“. Výskytů: ${n}, kapitol: ${kde.length}.`, 'Nahradit')) return;
-    kde.forEach(c => { verze(c, 'před nahrazením'); c.text = c.text.split(q).join(z); }); zmena(); kresli(); hlas(`Nahrazeno: ${n}×.`);
+    kde.forEach(c => { verze(c, 'před nahrazením'); c.text = c.text.split(q).join(z); minule.set(c.id, c.text); }); zmena(); kresli(); hlas(`Nahrazeno: ${n}×.`);
   },
   klid: () => { document.body.classList.toggle('klid'); if (document.body.classList.contains('klid')) { const t = document.getElementById('text'); if (t) t.focus(); } },
   panel: d => { document.body.classList.toggle('bez-' + d.q); },

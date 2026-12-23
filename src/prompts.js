@@ -231,6 +231,7 @@ Vrať jen JSON v tomhle tvaru:
 "timeline":[{"when":"den nebo čas","what":"událost","flashback":false,"scene":1}],
 "scenes":[{"pov":"","where":"","when":"","present":"kdo tam je","purpose":"k čemu scéna v příběhu je","mood":""}],
 "world":[{"name":"","kind":"Místo|Organizace|Rodina|Předmět|Událost v minulosti|Pravidlo světa|Pojem|Jiné","text":"co o tom text říká","scene":1}],
+"world_gone":["id z drive_zapsano_z_teto_kapitoly, co už v kapitole není"],
 "curve":{"tension":0,"closeness":0,"trust":0,"attraction":0,"conflict":0,"sadness":0,"humor":0,"fear":0,"hope":0,"info":0},
 "explained":[{"term":"co se čtenář nově dozvěděl nebo mu bylo vysvětleno","how":"jak, pár slovy","scene":1}],
 "threads_opened":["nová otázka nebo slib čtenáři, který se musí později vyřešit"],
@@ -240,7 +241,7 @@ Vrať jen JSON v tomhle tvaru:
 "new_characters":[{"name":"","role":"","looks":"","traits":"","speech":""}]}
 Do new_characters dej jen pojmenované postavy, které nemají kartu a nejspíš se vrátí. Do threads_opened nedávej nitky, které už v seznamu jsou.${profilBlok(voice)} Scenes jsou v pořadí, jak je odděluje řádek ***, scene je číslo scény. Do psychology nejvýš 5 závěrů, které opravdu plynou z textu, bez diagnóz a nálepek. Žádné trauma, růst ani uzdravení, které v textu není. Prázdný seznam je v pořádku. Do world jen to, co se nejspíš vrátí a ještě v seznamu není. Curve je tvůj odhad 0 až 10 za celou kapitolu.`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, ch)}\n${dejBlok(b, ch)}
-${schvalne.length ? `<autorka_uz_rekla_ze_je_to_schvalne>\n${schvalne.map(x => '- ' + x).join('\n')}\n</autorka_uz_rekla_ze_je_to_schvalne>\n` : ''}<kapitola>
+${schvalne.length ? `<autorka_uz_rekla_ze_je_to_schvalne>\n${schvalne.map(x => '- ' + x).join('\n')}\n</autorka_uz_rekla_ze_je_to_schvalne>\n` : ''}${b.world.some(w => w.from === ch.id) ? `<drive_zapsano_z_teto_kapitoly>\n${b.world.filter(w => w.from === ch.id).map(w => `- [${w.id}] ${w.name}: ${w.text}`).join('\n')}\n</drive_zapsano_z_teto_kapitoly>\n` : ''}<kapitola>
 ${hlavickaKapitoly(ch)}
 ${ch.text}
 </kapitola>`,
