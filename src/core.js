@@ -1,10 +1,10 @@
 // Data, ukládání, záloha na GitHub, volání AI, místní kontroly a export.
 
 const uid = () => Math.random().toString(36).slice(2, 9);
-const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, scenes: [], rels: [], curve: {}, lines: [], notes: [] });
+const novaKapitola = (title = '') => ({ id: uid(), title, pov: '', when: '', where: '', brief: '', text: '', summary: '', goal: '', conflict: '', change: '', hook: '', timeline: [], explained: [], states: [], findings: [], versions: [], checked: '', review: null, branches: null, ai: '', scenes: [], rels: [], curve: {}, lines: [], notes: [] });
 const novaPostava = (o = {}) => ({ id: uid(), name: '', chat: [], draft: '', talk: [], talkDraft: '', moment: '', photo: '', ...Object.fromEntries(POLE_POSTAVY.map(([k]) => [k, ''])), ...o });
 const novaKniha = (title = 'Moje kniha') => ({ id: uid(), title, genre: '', person: '', tense: '', heat: 'zavřené dveře, scéna skončí dřív', premise: '', want: '', obstacle: '', stakes: '', theme: '', beat1: '', beat2: '', beat3: '', beat4: '', target: 80000, chapters: [novaKapitola('1. kapitola')], characters: [], suggested: [], talks: [], threads: [], known: [], ideas: '', review: null, author: '', audience: '', mood: '', intent: '', world: [], lines: [], notes: [], noteDraft: '', studio: {}, studioDraft: '', board: null, whatifs: [], whatDraft: '', pub: {}, log: {} });
-const novyStav = () => { const b = novaKniha(); return { v: 1, rev: 0, books: [b], current: b.id, voice: { samples: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
+const novyStav = () => { const b = novaKniha(); return { v: 1, rev: 0, books: [b], current: b.id, voice: { samples: [], rules: '', examples: [], reakce: [], profile: '', banned: '', tech: { soukupova: 1, hartl: 1, tomforde: 1 } } }; };
 
 function doplnStav(s) { // starší nebo neúplná záloha nesmí aplikaci shodit
   if (!s || !Array.isArray(s.books) || !s.books.length) throw new Error('Tohle není záloha z téhle aplikace.');
@@ -191,7 +191,7 @@ function ctiJson(t) {
 const seznam = x => (Array.isArray(x) ? x : []);
 const txt = x => (typeof x === 'string' ? x : x == null ? '' : typeof x === 'object' ? '' : String(x));
 const TYPY = { postava: 'Nesedí k postavě', realita: 'Tohle se stát nemůže', vysvetleni: 'Čtenář tohle neví', navaznost: 'Nesedí s dějem', remeslo: 'Řemeslo' };
-const cistiNalezy = x => seznam(x).filter(f => f && txt(f.problem)).map(f => ({ id: uid(), type: TYPY[f.type] ? f.type : 'remeslo', severity: f.severity === 'vazne' ? 'vazne' : 'mene', quote: txt(f.quote), problem: txt(f.problem), fix: txt(f.fix), status: 'open' }))
+const cistiNalezy = x => seznam(x).filter(f => f && txt(f.problem)).map(f => ({ id: uid(), type: TYPY[f.type] ? f.type : 'remeslo', severity: f.severity === 'vazne' ? 'vazne' : 'mene', nature: ['chyba', 'doporuceni', 'vkus'].includes(f.nature) ? f.nature : '', quote: txt(f.quote), problem: txt(f.problem), fix: txt(f.fix), status: 'open' }))
   .sort((a, b) => (a.severity === 'vazne' ? 0 : 1) - (b.severity === 'vazne' ? 0 : 1));
 
 // ---------- text ----------
@@ -209,9 +209,9 @@ function najdi(text, uryvek) { // snese jiné uvozovky, pomlčky a mezery
   try { const m = new RegExp(re).exec(text); return m ? [m.index, m.index + m[0].length] : null; } catch { return null; }
 }
 
-const KLISE = ['srdce jí vynechalo', 'srdce mu vynechalo', 'zadržuje dech', 'zadržovala dech', 'motýli v břiše', 'motýlky v břiše', 'bledá jako stěna', 'bledý jako stěna', 'čas se zastavil', 'jako blesk z čistého nebe', 'krev jí ztuhla', 'krev mu ztuhla', 'utopila v jeho očích', 'ticho by se dalo krájet', 'spadl jí kámen ze srdce', 'spadl mu kámen ze srdce'];
+const KLISE = ['přeskočila jiskra', 'vzduch mezi nimi', 'potemněly touhou', 'zatajila dech', 'svět kolem nich', 'něco se v ní zlomilo', 'tělo ji zradilo', 'chaosem i klidem', 'skutečně živá', 'byl jejím domovem', 'celý vesmír', 'srdce jí vynechalo', 'srdce mu vynechalo', 'zadržuje dech', 'zadržovala dech', 'motýli v břiše', 'motýlky v břiše', 'bledá jako stěna', 'bledý jako stěna', 'čas se zastavil', 'jako blesk z čistého nebe', 'krev jí ztuhla', 'krev mu ztuhla', 'utopila v jeho očích', 'ticho by se dalo krájet', 'spadl jí kámen ze srdce', 'spadl mu kámen ze srdce'];
 const FILTRY = ['uvědomila si', 'uvědomil si', 'všimla si', 'všiml si', 'ucítila', 'ucítil', 'pocítila', 'pocítil', 'zdálo se', 'viděla, jak', 'viděl, jak', 'slyšela, jak', 'slyšel, jak', 'najednou', 'náhle'];
-const BEZNA = new Set('který která které kterou kterého když protože jenom taky také nebo ještě jejich jeho jsem jsme jste jsou byla bylo byli byly bude budou bych mohla mohl může musela musel něco někdo někde nikdo nějak nějaký nějaká nějaké tohle tenhle tahle potom nakonec přece možná vlastně prostě úplně trochu hodně dneska kolem proti mezi řekla řekl říká tady teďka  jestli'.split(' '));
+const BEZNA = new Set('který která které kterou kterého když protože jenom taky také nebo ještě jejich jeho jsem jsme jste jsou byla bylo byli byly bude budou bych mohla mohl může musela musel něco někdo někde nikdo nějak nějaký nějaká nějaké tohle tenhle tahle potom nakonec přece možná vlastně prostě úplně trochu hodně dneska kolem proti mezi řekla řekl říká tady teďka jestli docela akorát nejspíš zrovna pořádně vůbec takovým'.split(' '));
 
 function mistniKontrola(t) {
   const vety = t.split(/(?<=[.!?…])["“”]?\s+|\n+/).filter(v => slova(v).length);

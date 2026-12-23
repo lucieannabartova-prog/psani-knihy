@@ -96,7 +96,7 @@ async function ai(p, { popis, json, psat, onText }) {
     return null;
   } finally { prace = null; kresliStav(); zamkni(); }
 }
-function zamkni() { document.querySelectorAll('[data-ai]').forEach(b => { b.disabled = !!prace; }); }
+function zamkni() { document.querySelectorAll('[data-ai]').forEach(b => { b.disabled = !!prace || 'malo' in b.dataset; }); }
 
 function verze(ch, duvod) { if (!ch.text.trim() || (ch.versions[0] && ch.versions[0].text === ch.text)) return; ch.versions.unshift({ text: ch.text, at: Date.now(), why: duvod }); ch.versions.length = Math.min(ch.versions.length, 12); }
 
@@ -121,7 +121,7 @@ async function napis(pripsat) {
   const p = PROMPTY.psani(b, S.voice, ch, { delka, pripsat });
   const tx = document.getElementById('text'); if (tx) tx.readOnly = true;
   const o = await ai(p, { popis: `Píšu: ${nazev(b, ch)}`, psat: true, onText: ukaz });
-  if (o) ukaz(o); else if (ch.text === zaklad) ch.text = puvodni;
+  if (o) { ukaz(o); ch.ai = pripsat ? `${ch.ai}\n\n${o}` : o; } else if (ch.text === zaklad) ch.text = puvodni;
   ch.checked = ''; zmena(); kresli();
   if (o && Nast.data.autoCheck && sKlicem()) await zkontroluj(ch, b);
 }
@@ -164,13 +164,15 @@ async function prepisVyber() {
   const v = await okno({ nadpis: 'Přepsat označený úsek', telo: `<p class="cit">${e(useknuty.length > 160 ? useknuty.slice(0, 160) + '…' : useknuty)}</p><label class="p">Co s ním?<textarea id="pokyn" placeholder="Třeba: víc dialogu, míň lítosti, ať je to vtipnější"></textarea></label>`, akce: [['vlastni', 'Přepsat podle pokynu', 'hl'], ['ja', 'Víc jako já'], ['plynule', 'Plynuleji'], ['rozvin', 'Rozvinout'], ['kratsi', 'Zkrátit'], ['ukaz', 'Ukázat ve scéně'], ['dialog', 'Lepší dialog'], ['emoce', 'Silnější emoce'], ['jinak', 'Úplně jinak'], ['proc', 'Proč to nefunguje?'], ['', 'Zrušit', 't']] });
   if (!v) return;
   if (v === 'proc') { const o = await ai(PROMPTY.procNe(b, S.voice, ch, useknuty), { popis: 'Čtu tu pasáž', json: false }); if (o && await okno({ nadpis: 'Co s tou pasáží', telo: `<p style="white-space:pre-wrap">${e(o)}</p>`, akce: [['uloz', 'Uložit jako poznámku'], ['', 'Zavřít', 't']] }) === 'uloz') { ch.notes.push({ quote: useknuty.trim(), text: o }); zmena(); kresli(); } return; }
-  const pokyn = { plynule: 'Zlepši plynulost a rytmus. Slova a obsah měň co nejmíň.', rozvin: 'Rozviň to: přidej konkrétní detaily, jednání a reakce. Žádné nové zvraty.', dialog: 'Uprav dialog, ať zní jako skuteční lidé: neúplné věty, uhýbání, každý po svém.', emoce: 'Posil emoce tím, co postava dělá a čeho si všímá, ne pojmenováním pocitu.', jinak: 'Napiš to úplně jiným způsobem se stejným výsledkem v ději.', ja: 'Přepiš to, ať to zní víc jako autorka podle ukázek jejího hlasu. Obsah nech stejný.', kratsi: 'Zkrať to zhruba na polovinu, nech to nejsilnější.', ukaz: 'Místo shrnutí to ukaž jako živou scénu s jednáním a dialogem.', vlastni: document.getElementById('pokyn').value.trim() }[v];
+  const pokyn = { plynule: 'Zlepši plynulost a rytmus. Slova a obsah měň co nejmíň.', rozvin: 'Rozviň to: přidej konkrétní detaily, jednání a reakce. Žádné nové zvraty.', dialog: 'Uprav dialog, ať zní jako skuteční lidé: neúplné věty, uhýbání, každý po svém.', emoce: 'Posil emoci: přesněji, konkrétněji a osobitěji, klidně ji i pojmenuj. Bez metafor a tělesných reakcí.', jinak: 'Napiš to úplně jiným způsobem se stejným výsledkem v ději.', ja: 'Přepiš to, ať to zní víc jako autorka podle ukázek jejího hlasu. Obsah nech stejný.', kratsi: 'Zkrať to zhruba na polovinu, nech to nejsilnější.', ukaz: 'Místo shrnutí to ukaž jako živou scénu s jednáním a dialogem.', vlastni: document.getElementById('pokyn').value.trim() }[v];
   if (!pokyn) return hlas('Napiš, co se má změnit.');
   const o = await ai(PROMPTY.prepis(b, S.voice, ch, useknuty, pokyn), { popis: 'Přepisuju označený úsek', psat: true });
   if (!o) return;
   if (ch.text.slice(a, z) !== useknuty) return hlas('Text se mezitím změnil, úsek jsem nepřepsala.');
   const w = await okno({ nadpis: 'Porovnej obě verze', telo: `<h3>Teď</h3><p class="puv">${e(useknuty.trim())}</p><label class="p">Návrh<small>Můžeš ho ještě přepsat.</small><textarea id="navrh" style="height:14rem">${e(o)}</textarea></label>`, akce: [['ano', 'Použít návrh', 'hl'], ['', 'Nechat původní', 't']] });
-  if (w !== 'ano' || ch.text.slice(a, z) !== useknuty) return;
+  if (w !== 'ano') return reakce('odmítla', o, useknuty);
+  if (ch.text.slice(a, z) !== useknuty) return;
+  reakce('přepsala', o, document.getElementById('navrh').value);
   const pred = ch.text;
   verze(ch, 'před přepsáním úseku');
   ch.text = pred.slice(0, a) + (useknuty.match(/^\s*/)[0]) + document.getElementById('navrh').value.trim() + (useknuty.match(/\s*$/)[0]) + pred.slice(z);
@@ -202,13 +204,14 @@ const zas = (b, l, h) => `<label class="zas"><input type="checkbox" data-b="${b}
 function cil(c) { // "ch.brief", "po.<id>.name", "vz.<id>.text"…
   const [r, ...k] = c.split('.');
   const pole = k.pop();
-  const o = { kn: kniha, ch: kap, hl: () => S.voice, te: () => S.voice.tech, na: () => Nast.data, po: () => kniha().characters.find(x => x.id === k[0]), vz: () => S.voice.samples.find(x => x.id === k[0]), kp: () => kniha().chapters.find(x => x.id === k[0]), ni: () => kniha().threads.find(x => x.id === k[0]), ro: () => kniha().talks.find(x => x.id === k[0]), sv: () => kniha().world.find(x => x.id === k[0]), li: () => kniha().lines.find(x => x.id === k[0]), nt: () => kniha().notes.find(x => x.id === k[0]), pu: () => kniha().pub, cu: () => kniha().chapters.find(x => x.id === k[0]).curve, sc: () => kniha().chapters.find(x => x.id === k[0]).scenes[+k[1]], re: () => kniha().chapters.find(x => x.id === k[0]).rels[+k[1]] }[r]();
+  const o = { kn: kniha, ch: kap, hl: () => S.voice, te: () => S.voice.tech, na: () => Nast.data, po: () => kniha().characters.find(x => x.id === k[0]), vz: () => S.voice.samples.find(x => x.id === k[0]), vf: () => S.voice.examples.find(x => x.id === k[0]), kp: () => kniha().chapters.find(x => x.id === k[0]), ni: () => kniha().threads.find(x => x.id === k[0]), ro: () => kniha().talks.find(x => x.id === k[0]), sv: () => kniha().world.find(x => x.id === k[0]), li: () => kniha().lines.find(x => x.id === k[0]), nt: () => kniha().notes.find(x => x.id === k[0]), pu: () => kniha().pub, cu: () => kniha().chapters.find(x => x.id === k[0]).curve, sc: () => kniha().chapters.find(x => x.id === k[0]).scenes[+k[1]], re: () => kniha().chapters.find(x => x.id === k[0]).rels[+k[1]] }[r]();
   return [o, pole, r];
 }
 const hodnota = c => { const [o, k] = cil(c); return o ? o[k] : ''; };
 
+const POVAHA = { chyba: 'chyba', doporuceni: 'doporučení', vkus: 'věc vkusu' };
 const nalezHtml = f => `<div class="nalez ${f.severity}"><h3>${TYPY[f.type]}</h3>${f.quote ? `<p class="cit">${e(f.quote)}</p>` : ''}<p>${e(f.problem)}</p>${f.fix ? `<p class="s">Návrh: ${e(f.fix)}</p>` : ''}</div>`;
-const nalezAkce = f => `<div class="nalez ${f.severity}"><h3>${TYPY[f.type]}</h3>${f.quote ? `<button class="cit" data-a="skoc" data-id="${f.id}" title="Ukázat v textu">${e(f.quote)}</button>` : ''}<p>${e(f.problem)}</p>${f.fix ? `<p class="s">Návrh: ${e(f.fix)}</p>` : ''}<div class="lista"><button class="b" data-ai data-a="oprav" data-id="${f.id}">Opravit</button><button class="b t" data-a="schvalne" data-id="${f.id}">Je to schválně</button></div></div>`;
+const nalezAkce = f => `<div class="nalez ${f.severity}"><h3>${TYPY[f.type]}${POVAHA[f.nature] ? ` <span class="s">${POVAHA[f.nature]}</span>` : ''}</h3>${f.quote ? `<button class="cit" data-a="skoc" data-id="${f.id}" title="Ukázat v textu">${e(f.quote)}</button>` : ''}<p>${e(f.problem)}</p>${f.fix ? `<p class="s">Návrh: ${e(f.fix)}</p>` : ''}<div class="lista"><button class="b" data-ai data-a="oprav" data-id="${f.id}">Opravit</button><button class="b t" data-a="schvalne" data-id="${f.id}">Je to schválně</button></div></div>`;
 
 function posudekHtml(r) {
   if (!r) return '';
@@ -312,11 +315,11 @@ ${area('kn.premise', 'O čem to je', 'Dvě tři věty.')}${area('kn.want', 'Co h
 <p><b>${cislo(n)} slov ukázek.</b> <span class="s">${n < 400 ? 'Pro první výsledek jich dej aspoň 400, líp 1 500.' : n < 1500 ? 'To už stačí. S 1 500 slovy to bude znít přesněji.' : 'To je dost, přidávej už jen to, co zní nejvíc jako ty.'}</span></p>
 <article class="list">${v.samples.map((s, i) => `<div class="sek"><label class="p">${e(s.q || 'Ukázka')}<textarea data-b="vz.${s.id}.text">${e(s.text)}</textarea></label><div class="lista">${mik(`vz.${s.id}.text`)}<button class="b t zle" data-a="smaz-vzorek" data-id="${s.id}">Smazat ukázku</button></div></div>`).join('')}
 <div class="sek"><h2>${v.samples.length ? 'Přidat další' : 'Vyber si, o čem budeš mluvit'}</h2><div class="lista">${otazky.filter(q => !v.samples.some(s => s.q === q)).map(q => `<button class="b" style="text-align:left" data-a="vzorek" data-q="${e(q)}">${e(q)}</button>`).join('')}<button class="b" data-a="vzorek" data-q="">Vložit vlastní text</button><button class="b" data-a="nova-konverzace">Nahrát screenshoty zpráv</button></div></div></article>
-<section class="sek"><h2>Rozbor</h2><p class="s">AI z ukázek popíše, jak mluvíš. Přepiš, co nesedí.</p><div><button class="b${n >= 400 && !v.profile ? ' hl' : ''}" data-ai data-a="rozbor">Rozebrat můj hlas</button></div>${v.profile ? area('hl.profile', 'Jak mluvím') : ''}
-${area('hl.banned', 'Tohle bych nikdy neřekla', 'Slova a obraty, každý na nový řádek.', 'pousmála se')}</section>
+<section class="sek"><h2>Rozbor</h2><p class="s">AI z ukázek popíše, jak mluvíš. Přepiš, co nesedí.</p><div><button class="b${n >= 400 && !v.profile ? ' hl' : ''}" data-ai data-a="rozbor">Rozebrat můj hlas</button></div>${v.profile ? area('hl.profile', 'Jak mluvím') : ''}</section>
+${profilHtml(v)}
 <section class="sek"><h2>Zkouška</h2><p class="s">Krátký odstavec, na kterém poznáš, jestli to zní jako ty.</p><div class="lista"><input id="tema" style="flex:1 1 12rem" value="Ráno ve frontě na kafe" aria-label="Námět zkoušky"><button class="b" data-ai data-a="zkouska">Napsat odstavec</button></div>${zkouska ? `<p style="font:1.1rem/1.7 var(--kniha);white-space:pre-wrap">${e(zkouska)}</p>` : ''}</section>
 <section class="sek"><h2>Co si půjčit od autorů</h2><p class="s">Půjčují se postupy, ne jejich věty. Tvůj hlas má vždycky přednost.</p>
-${Object.entries(TECHNIKY).map(([k, t]) => sel(`te.${k}`, t.jmeno, [[0, 'Vůbec'], [1, 'Lehce'], [2, 'Hodně']], t.popis)).join('')}</section></div>`;
+${Object.entries(TECHNIKY).map(([k, t]) => sel(`te.${k}`, t.jmeno, [[0, 'Nic'], [1, 'Lehce'], [2, 'Hodně']], t.popis)).join('')}</section></div>`;
   },
 
   nastaveni() {
@@ -434,7 +437,12 @@ const AKCE = {
   'otevri-kap': d => { chId = d.id; jdi('psani'); },
   napis: () => napis(false), pripis: () => napis(true), kontrola: () => zkontroluj(),
   prepis: prepisVyber,
-  'do-hlasu': () => { const t = kap().text.slice(...vyber).trim(); if (!t) return hlas('Nejdřív v textu označ úsek, který zní jako ty.'); S.voice.samples.push({ id: uid(), q: 'Z knihy', text: t }); zmena(); hlas('Přidáno do ukázek tvého hlasu.'); },
+  async 'do-hlasu'() {
+    const t = kap().text.slice(...vyber).trim(); if (!t) return hlas('Nejdřív v textu označ úsek, který zní jako ty.');
+    const v = await okno({ nadpis: 'Kdo to napsal?', telo: `<p class="cit">${e(t.length > 200 ? t.slice(0, 200) + '…' : t)}</p><p class="s">AI se smí učit tvůj hlas jen z toho, co je opravdu tvoje. Jinak by se učila sama od sebe.</p>`, akce: [['ja', 'Napsala jsem to já', 'hl'], ['ai', 'AI, ale takhle bych to řekla'], ['', 'Zrušit', 't']] });
+    if (v === 'ja') S.voice.samples.push({ id: uid(), q: 'Z knihy', text: t }); else if (v === 'ai') S.voice.examples.push({ id: uid(), good: t, bad: '' }); else return;
+    zmena(); hlas(v === 'ja' ? 'Přidáno mezi tvoje texty.' : 'Přidáno mezi schválené formulace.');
+  },
   diktuj: (d, b) => diktuj(b, d.c),
   oprav: d => opravNalez(d.id),
   schvalne: d => { kap().findings.find(f => f.id === d.id).status = 'ok'; zmena(); kresli(); },

@@ -36,7 +36,10 @@ const TECHNIKY = {
 const REMESLO = `ŘEMESLO
 - Každá scéna má pohledovou postavu, která něco chce, něco jí stojí v cestě, a na konci je situace jiná než na začátku.
 - V jedné scéně jen jedna hlava. Co si myslí ostatní, je poznat z toho, co dělají a říkají.
-- Pouštěj čtenáře dovnitř: co postava chce, čeho se bojí, co si nalhává.
+- Pouštěj čtenáře dovnitř: co postava cítí, co si o tom myslí, jak se kvůli tomu chová a jak by se radši chovala. Zajímavé je, kde se to rozchází.
+- Emoci můžeš pojmenovat přímo, když je to přesné a osobité. Nehledej symbolické gesto jen proto, abys nenapsala „bylo jí smutno“. Co už čtenář pochopil, nevysvětluj.
+- Postava nemusí rozumět sama sobě, být sympatická ani jednat rozumně. Její rozhodnutí ale musí být z její povahy pochopitelné. Ne každou vlastnost vysvětluje trauma.
+- Prostředí ukaž přes to, čeho si všimne právě tahle postava, a proč.
 - Důležité momenty ukaž ve scéně. Nedůležité přesuny a dny shrň jednou větou.
 - Žádné výklady. Informace přijde ve chvíli, kdy ji čtenář potřebuje, uvnitř děje.
 - Dialog: lidé si odpovídají nepřímo, skáčou si do řeči, něco zamlčí. Každý mluví po svém podle karty.
@@ -48,14 +51,20 @@ const AI_MANYRY = `CO NEPSAT
 - Fráze, které prozradí stroj: „nemohla si pomoct, ale“, „srdce jí vynechalo úder“, „vydechla, aniž si uvědomila, že zadržuje dech“, „v jeho očích se něco mihlo“, „ticho mezi nimi zhoustlo“.
 - Trojice přídavných jmen, řečnické otázky v řadě, konstrukce „nebylo to X, bylo to Y“.
 - Závěrečná věta odstavce nebo kapitoly, která shrne ponaučení. Skonči v ději.
+- Osudové pohledy, doteky a mlčení. Někdy se člověk prostě podívá.
+- Neustálé tělesné reakce (dech, tep, chvění), dramatické jednovětné odstavce, dlouhé pomlčky na každém řádku.
+- Terapeutický slovník a dokonale formulované city v běžném rozhovoru: „Bojím se, že mi ublížíš.“ Lidé uhnou, řeknou půlku, změní téma.
+- Totéž řečené dvakrát jinými slovy, univerzální psychologická fráze, která by seděla na kohokoli, a vtipná pointa za každým odstavcem.
 - Přirovnání v každém odstavci. Raději konkrétní věc.
 - Otrocké překlady z angličtiny. Česky se mluví česky.`;
 
 function hlasBlok(voice) {
   const ukazky = voice.samples.filter(s => s.text.trim()).map((s, i) => `<ukazka cislo="${i + 1}">\n${s.text.trim()}\n</ukazka>`).join('\n');
-  return `HLAS AUTORKY (tohle má přednost před vším ostatním stylem)
-Text musí znít, jako když ho vypráví ona sama. Přebíráš její slova, délku a stavbu vět, jak odbočuje, jak vtipkuje, jak nadává, jak moc spisovně mluví. Mluvená řeč se v knize trochu učeše: výplňková slova nech jen tam, kde dávají větě její rytmus. Z ukázek ber jen způsob řeči. Neopisuj z nich celé věty a neber z nich fakta, jména ani události.
-${voice.profile.trim() ? `\nRozbor jejího hlasu:\n${voice.profile.trim()}\n` : ''}${voice.banned.trim() ? `\nTohle by nikdy neřekla, nepoužívej to:\n${voice.banned.trim()}\n` : ''}${ukazky ? `\nDoslovné ukázky, jak mluví:\n${ukazky}` : '\nUkázky zatím nejsou. Piš přirozenou současnou hovorovou češtinou, prostě a bez ozdob.'}`;
+  const vzory = voice.examples.filter(x => x.good.trim());
+  return `HLAS AUTORKY (má přednost před vším ostatním stylem)
+Text musí znít, jako by ho napsala ona sama. Když si podklady odporují, platí toto pořadí: 1. její vlastní texty, 2. formulace, které schválila, 3. její autorský profil, 4. rozbor hlasu. Mluvená řeč se v knize trochu učeše: výplňková slova nech jen tam, kde dávají větě rytmus. Její oblíbená slova a ironické dovětky nejsou povinná výbava, nedávej je do každého odstavce.
+Je to hlas vyprávění. Postavy v dialozích mluví každá po svém podle karty, ne všechny jsou stejně vtipné a výřečné jako ona. Vnitřní hlas pohledové postavy se jejímu hlasu blíží, ale pořád patří té postavě.
+${voice.rules.trim() ? `\n<autorsky_profil>\n${voice.rules.trim()}\n</autorsky_profil>\n` : ''}${vzory.length ? `\n<schvalene_formulace>\nUkazují směr. Nekopíruj je do textu a nedělej z nich šablonu.\n${vzory.map(x => `- Ano: ${x.good.trim()}${x.bad.trim() ? `\n  Ne: ${x.bad.trim()}` : ''}`).join('\n')}\n</schvalene_formulace>\n` : ''}${voice.profile.trim() ? `\n<rozbor_hlasu>\n${voice.profile.trim()}\n</rozbor_hlasu>\n` : ''}${voice.banned.trim() ? `\n<cemu_se_vyhybat>\n${voice.banned.trim()}\n</cemu_se_vyhybat>\n` : ''}${ukazky ? `\nJejí vlastní texty. Ber z nich jen způsob řeči, neopisuj celé věty a neber z nich fakta, jména ani události:\n${ukazky}` : '\nJejí vlastní texty zatím nejsou. Piš přirozenou současnou češtinou, prostě a bez ozdob.'}`;
 }
 
 function technikyBlok(voice) {
@@ -139,6 +148,8 @@ VĚRNOST ZADÁNÍ
 - ${VYSVETLENI}
 - Milostné scény jen mezi dospělými a jen v míře, jakou uvádí kniha.
 
+Než text odevzdáš, projdi ho v duchu: zní to jako skutečná lidská myšlenka? Říká to něco o téhle konkrétní postavě? Není to zbytečně poetické, nebo naopak zaměnitelné? Vychází humor ze situace? Zní to přirozeně nahlas? Co neprojde, přepiš.
+
 Vrať jen samotný text. Bez nadpisu, úvodu, poznámek a bez formátovacích značek. Předěl mezi scénami zapiš jako samostatný řádek ***.`,
       user: `${knihaBlok(b)}
 ${postavyBlok(b, ch)}
@@ -176,16 +187,18 @@ CO HLÍDÁŠ
 - realita: co se nemůže stát. Zranění a únava, čas a vzdálenosti, počasí a roční doba, peníze, předpisy a postupy v práci, jak funguje tělo.
 - vysvetleni: slovo, osoba, místo nebo událost, které čtenář nemá odkud znát, protože nejsou v seznamu „co už čtenář ví“, text je nevysvětlil a nejsou všeobecně známé. Záměrné tajemství, u kterého je jasné, že se vysvětlí později, chyba není.
 - navaznost: rozpor s předchozími kapitolami, vztahy a potvrzenými fakty světa knihy nebo uvnitř kapitoly (kdo kde je, co má na sobě, kolikátého je, věk, roční doba, a jestli postava ví něco, co ještě vědět nemůže).
-- remeslo: skákání mezi hlavami v jedné scéně, dlouhý výklad, scéna bez cíle nebo změny, opakování stejné emoce, uspěchané rozuzlení, dialog, který zní jako z papíru, emoce jen oznámená místo prožité, zbytečné vysvětlování. U milostné linky: zamilování bez podkladu, přitažlivost místo skutečného sbližování, hádka, kterou by vyřešila jedna přirozená věta, změna povahy bez důvodu, vynucené štěstí${pasti ? `, a také: ${pasti}` : ''}.
+- remeslo: skákání mezi hlavami v jedné scéně, dlouhý výklad, scéna bez cíle nebo změny, opakování stejné emoce, uspěchané rozuzlení, dialog, který zní jako z papíru, obecně pojmenovaná emoce, která by seděla na kohokoli (přesné a osobité pojmenování je v pořádku), vysvětlování toho, co už čtenář pochopil, terapeutický slovník v rozhovoru, osudovost a klišé. U milostné linky: zamilování bez podkladu, přitažlivost místo skutečného sbližování, hádka, kterou by vyřešila jedna přirozená věta, změna povahy bez důvodu, vynucené štěstí${pasti ? `, a také: ${pasti}` : ''}.
 
 PRAVIDLA
-- Hlas autorky, hovorová čeština a nespisovné tvary nejsou chyby.
+- Chyba není: hovorový výraz, vulgarismus, krátká nebo neúplná věta, ironie, nejednoznačnost, nepříjemná postava, neobvyklé rozhodnutí, nevysvětlená emoce ani záměrně nedokonalá komunikace.
+- U každé připomínky poctivě uveď nature: „chyba“ (nemůže to tak být), „doporuceni“ (dramaturgie nebo styl, text by fungoval líp), „vkus“ (tvůj subjektivní dojem). Do fix napiš i to, čemu změna pomůže.
+- Když text funguje, nic nehledej.
 - quote musí být doslovný souvislý úryvek z kapitoly, nejvýš jedna věta.
 - Piš, co konkrétně nesedí a s čím. Nevymýšlej problémy, abys něco našel. Radši tři skutečné než deset sporných, prázdný seznam je v pořádku.
 - Jako „vazne“ označ to, čeho si běžný čtenář všimne a vyhodí ho to z příběhu.
 
 Vrať jen JSON v tomhle tvaru:
-{"findings":[{"type":"postava|realita|vysvetleni|navaznost|remeslo","severity":"vazne|mene","quote":"","problem":"","fix":""}],
+{"findings":[{"type":"postava|realita|vysvetleni|navaznost|remeslo","severity":"vazne|mene","nature":"chyba|doporuceni|vkus","quote":"","problem":"","fix":""}],
 "outline":{"summary":"3 až 5 vět, co se stalo","goal":"co pohledová postava chce","conflict":"co jí brání","change":"co je na konci jinak","hook":"proč číst dál","when":"kdy","where":"kde"},
 "timeline":[{"when":"den nebo čas","what":"událost","flashback":false}],
 "scenes":[{"pov":"","where":"","when":"","present":"kdo tam je","purpose":"k čemu scéna v příběhu je","mood":""}],
@@ -297,6 +310,16 @@ Vrať jen JSON: {"title":"pár slov, o čem konverzace je","messages":[{"who":"J
 
 Piš česky, v odrážkách začínajících pomlčkou, dohromady nejvýš 250 slov: délka a stavba vět; spisovnost a koncovky; oblíbená slova a obraty; jak začíná a končí myšlenku; jak odbočuje; humor a nadsázka; jak popisuje lidi; jak mluví o citech; čemu se vyhýbá. Na konec přidej řádek „Pozor:“ s tím, co by se v psaném textu nemělo přehánět.`,
       user: voice.samples.filter(s => s.text.trim()).map((s, i) => `<ukazka cislo="${i + 1}">\n${s.text}\n</ukazka>`).join('\n'),
+    };
+  },
+
+  uceni(voice, reakce) {
+    return {
+      system: `Pomáháš zpřesnit autorský profil spisovatelky podle toho, jak reagovala na návrhy AI. Hledej jen to, co se opakuje aspoň dvakrát. Jeden případ není pravidlo. Co už v profilu je, nenavrhuj znovu. Texty AI nejsou důkaz jejího stylu, důkaz je to, co odmítla, a jak návrh sama přepsala.
+
+Vrať jen JSON: {"changes":[{"where":"profil|vyhybat|vzor","text":"krátké pravidlo, obrat, kterému se vyhýbat, nebo přesně její vlastní formulace","why":"z čeho to plyne, s krátkou citací"}]}
+Nejvýš 6 návrhů. Když se nic neopakuje, vrať prázdný seznam.`,
+      user: `<autorsky_profil>\n${voice.rules}\n</autorsky_profil>\n<vyhybat>\n${voice.banned}\n</vyhybat>\n${reakce.map(r => `<reakce typ="${r.typ}">\nNávrh AI: ${r.navrh}\n${r.typ === 'odmítla' ? `Nechala původní: ${r.vysledek}` : `Přepsala na: ${r.vysledek}`}\n</reakce>`).join('\n')}`,
     };
   },
 

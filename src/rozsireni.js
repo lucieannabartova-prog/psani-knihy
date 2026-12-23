@@ -154,7 +154,8 @@ async function posudZmeny(ch, edits, nadpis) {
   const z = seznam(edits).map(x => ({ old: txt(x && x.old), new: txt(x && x.new), why: txt(x && x.why), m: najdi(ch.text, txt(x && x.old)) })).filter(x => x.m && x.old !== x.new);
   if (!z.length) { hlas('Není co měnit, nebo se to místo v textu nenašlo.', 6000); return false; }
   const v = await okno({ nadpis, telo: `<p class="s">Nové znění můžeš přepsat. Co nechceš, odškrtni.</p>${z.map((x, i) => `<div class="zmena"><label class="zas"><input type="checkbox" id="zm${i}" checked><span>${e(x.why || `Změna ${i + 1}`)}</span></label><p class="puv">${e(ch.text.slice(...x.m))}</p><textarea id="zn${i}" aria-label="Nové znění">${e(x.new)}</textarea></div>`).join('')}`, akce: [['ano', 'Použít vybrané', 'hl'], ['', 'Nechat, jak to je', 't']] });
-  if (v !== 'ano') return false;
+  if (v !== 'ano') { z.forEach(x => reakce('odmítla', x.new, ch.text.slice(...x.m))); return false; }
+  z.forEach((x, i) => { const n = document.getElementById('zn' + i).value; if (!document.getElementById('zm' + i).checked) reakce('odmítla', x.new, ch.text.slice(...x.m)); else reakce('přepsala', x.new, n); });
   if (ch.text !== puvodni) { hlas('Text se mezitím změnil. Zkus to znovu.'); return false; }
   const ber = z.map((x, i) => ({ m: x.m, n: document.getElementById('zn' + i).value, ano: document.getElementById('zm' + i).checked })).filter(x => x.ano).sort((a, y) => y.m[0] - a.m[0]);
   let t = ch.text, hranice = Infinity, n = 0;
@@ -183,6 +184,47 @@ function rozdil(a, b) { // porovnání verzí po slovech, u dlouhých textů po 
   }
   const zkrat = (s, od) => (s.length > 300 ? (od ? '…' + s.slice(-280) : s.slice(0, 280) + '…') : s);
   return e(zkrat(zac, true)) + out.map(([t, s]) => t === '=' ? e(s) : t === '-' ? `<del>${e(s)}</del>` : `<ins>${e(s)}</ins>`).join('') + e(zkrat(kon, false));
+}
+
+// ---------- autorský profil a učení ----------
+function reakce(typ, navrh, vysledek) { // co odmítla a co přepsala; bez úprav se není co učit
+  if (!navrh.trim() || !vysledek.trim() || navrh.trim() === vysledek.trim()) return;
+  S.voice.reakce.unshift({ typ, navrh: navrh.trim().slice(0, 600), vysledek: vysledek.trim().slice(0, 600) });
+  S.voice.reakce.length = Math.min(S.voice.reakce.length, 40); zmena();
+}
+function upravyKapitol() { // odstavce, které po AI sama přepsala
+  const out = [];
+  for (const b of S.books) for (const c of b.chapters) {
+    if (!c.ai) continue;
+    const ted = c.text.split(/\n+/).map(x => x.trim()).filter(Boolean), tedS = new Set(ted), aiO = c.ai.split(/\n+/).map(x => x.trim()).filter(Boolean), aiS = new Set(aiO);
+    const nove = ted.filter(x => !aiS.has(x));
+    for (const p of aiO) if (!tedS.has(p)) {
+      const w = new Set(slova(p.toLowerCase()));
+      const n = nove.map(x => { const y = slova(x.toLowerCase()); return [x, y.filter(q => w.has(q)).length / Math.max(y.length, w.size, 1)]; }).sort((a, z) => z[1] - a[1])[0];
+      if (n && n[1] > 0.3) out.push({ typ: 'přepsala', navrh: p.slice(0, 600), vysledek: n[0].slice(0, 600) });
+    }
+  }
+  return out.slice(-30);
+}
+function profilHtml(v) {
+  const n = v.reakce.length + upravyKapitol().length;
+  return `<section class="sek"><h2>Autorský profil</h2><p class="s">Pravidla, která si určuješ ty. AI je čte před každým psaním, opravou i radou.</p><div class="lista"><button class="b" data-a="profil-nahraj">Nahrát ze souboru</button>${v.rules.trim() || v.examples.length ? '<button class="b" data-a="profil-stahni">Stáhnout</button>' : ''}<input type="file" id="profil" accept=".json,.txt,.md" hidden></div>
+${area('hl.rules', 'Jak chci, aby moje texty zněly')}${area('hl.banned', 'Čemu se vyhýbat', 'Slova, obraty a manýry, každé na nový řádek.', 'pousmála se')}
+<details><summary>Schválené formulace (${v.examples.length})</summary><div class="in"><p class="s">Ukazují směr. Do textu se nekopírují.</p>${v.examples.map(x => `<div class="nalez"><label class="p">Takhle ano<textarea data-b="vf.${x.id}.good">${e(x.good)}</textarea></label><label class="p">Takhle ne<textarea data-b="vf.${x.id}.bad" placeholder="Nemusí být">${e(x.bad)}</textarea></label><div><button class="b t zle" data-a="smaz-vzor" data-id="${x.id}">Smazat</button></div></div>`).join('')}<div><button class="b" data-a="novy-vzor">Přidat formulaci</button></div></div></details></section>
+<section class="sek"><h2>Učení z tvých úprav</h2><p class="s">Aplikace si pamatuje, co jsi odmítla a co jsi po AI přepsala. Profil se změní, jen když návrh schválíš.</p><p>${n ? `Zaznamenaných reakcí: ${n}.` : 'Zatím nic. Začne to po prvních úpravách.'}</p><div class="lista"><button class="b" data-ai data-a="uceni"${n < 4 ? ' disabled data-malo' : ''}>Navrhnout doplnění profilu</button>${v.reakce.length ? '<button class="b t zle" data-a="uceni-smaz">Zapomenout reakce</button>' : ''}</div></section>`;
+}
+async function nactiProfil(f) {
+  const t = await f.text(), v = S.voice;
+  if (!/\.json$/i.test(f.name)) { if (!t.trim()) throw new Error('prázdné'); if (v.rules.trim() && !await potvrd('Nahradit autorský profil?', 'Současná pravidla se přepíšou textem ze souboru.', 'Nahradit')) return; v.rules = t.trim(); } else {
+    const o = JSON.parse(t); if (o.format !== 'mezi-radky-profil') throw new Error('jiný soubor');
+    if (v.rules.trim() && !await potvrd('Nahradit autorský profil?', 'Pravidla se přepíšou, formulace a věci k vyhýbání se doplní. Tvoje vlastní texty zůstanou.', 'Nahradit')) return;
+    v.rules = txt(o.rules);
+    const mam = new Set(v.banned.split('\n').map(x => x.trim().toLowerCase()));
+    v.banned = [v.banned.trim(), ...txt(o.banned).split('\n').filter(x => x.trim() && !mam.has(x.trim().toLowerCase()))].filter(Boolean).join('\n');
+    for (const x of seznam(o.examples)) if (txt(x && x.good) && !v.examples.some(y => y.good === x.good)) v.examples.push({ id: uid(), good: x.good, bad: txt(x.bad) });
+    for (const k in TECHNIKY) if (o.tech && [0, 1, 2].includes(o.tech[k])) v.tech[k] = o.tech[k];
+  }
+  zmena(); kresli(); hlas('Autorský profil je nahraný.');
 }
 
 // ---------- společný chat ----------
@@ -400,6 +442,20 @@ Object.assign(AKCE, {
   'do-napadu': d => { kniha().notes.unshift({ id: uid(), text: d.q, kind: 'Poznámka', link: postavaId ? 'p' + postavaId : '', at: Date.now() }); zmena(); hlas('Uloženo do nápadníku.'); },
   'napad-kap': d => novaKap({ brief: kniha().notes.find(n => n.id === d.id).text }),
   'smaz-napad': async d => { if (await potvrd('Smazat nápad?', 'Nepůjde to vrátit.', 'Smazat')) smaz('notes', d.id); },
+  'profil-nahraj': () => document.getElementById('profil').click(),
+  'profil-stahni': () => { const v = S.voice; stahni('autorsky-profil.json', new Blob([JSON.stringify({ format: 'mezi-radky-profil', rules: v.rules, banned: v.banned, examples: v.examples.map(({ good, bad }) => ({ good, bad })), tech: v.tech }, null, 1)], { type: 'application/json' })); },
+  'novy-vzor': () => { S.voice.examples.push({ id: uid(), good: '', bad: '' }); zmena(); kresli(); },
+  'smaz-vzor': d => { S.voice.examples = S.voice.examples.filter(x => x.id !== d.id); zmena(); kresli(); },
+  'uceni-smaz': async () => { if (await potvrd('Zapomenout reakce?', 'Autorský profil zůstane, jak je.', 'Zapomenout')) { S.voice.reakce = []; zmena(); kresli(); } },
+  async uceni() {
+    const v = S.voice, r = await ai(PROMPTY.uceni(v, [...v.reakce, ...upravyKapitol()]), { popis: 'Hledám, co se v tvých úpravách opakuje', json: true });
+    if (!r) return;
+    const z = seznam(r.changes).filter(x => x && txt(x.text).trim()), KAM = { profil: 'Do profilu', vyhybat: 'Čemu se vyhýbat', vzor: 'Schválená formulace' };
+    if (!z.length) return hlas('Nic se zatím neopakuje dost na to, aby z toho bylo pravidlo.', 7000);
+    if (await okno({ nadpis: 'Návrh na doplnění profilu', telo: z.map((x, i) => `<div class="zmena"><label class="zas"><input type="checkbox" id="uc${i}"><span>${KAM[x.where] || KAM.profil}<br><span class="s">${e(txt(x.why))}</span></span></label><textarea id="ut${i}" aria-label="Znění">${e(txt(x.text))}</textarea></div>`).join(''), akce: [['ano', 'Schválit zaškrtnuté', 'hl'], ['', 'Nic neměnit', 't']] }) !== 'ano') return;
+    z.forEach((x, i) => { const t = document.getElementById('ut' + i).value.trim(); if (!t || !document.getElementById('uc' + i).checked) return; if (x.where === 'vyhybat') v.banned = `${v.banned.trim()}\n${t}`.trim(); else if (x.where === 'vzor') v.examples.push({ id: uid(), good: t, bad: '' }); else v.rules = `${v.rules.trim()}\n- ${t}`.trim(); });
+    zmena(); kresli(); hlas('Profil je doplněný.');
+  },
   'smaz-pozn': d => { kap().notes.splice(+d.n, 1); zmena(); kresli(); },
   async poznamka() { const ch = kap(), q = ch.text.slice(...vyber).trim(); if (!q) return hlas('Nejdřív v textu označ místo, ke kterému poznámka patří.'); if (await okno({ nadpis: 'Poznámka k označenému', telo: '<label class="p">Poznámka<textarea id="pozn"></textarea></label>', akce: [['ok', 'Uložit poznámku', 'hl'], ['', 'Zrušit', 't']] }) !== 'ok') return; const t = document.getElementById('pozn').value.trim(); if (t) { ch.notes.push({ quote: q, text: t }); zmena(); kresli(); } },
   async korektura() { const ch = kap(); if (!ch.text.trim()) return hlas('Kapitola je zatím prázdná.'); const r = await ai(PROMPTY.korektura(ch), { popis: 'Dělám korekturu', json: true }); if (r) { if (!seznam(r.edits).length) hlas('Korektorka nenašla žádnou chybu.'); else await posudZmeny(ch, r.edits, 'Korektura'); } },
@@ -429,6 +485,7 @@ document.addEventListener('change', async ev => {
   const t = ev.target;
   if (t.id === 'krivka') { krivka = t.value; kresli(); }
   if (t.id === 'role') { studioRole = t.value; kresli(); }
+  if (t.id === 'profil' && t.files[0]) { try { await nactiProfil(t.files[0]); } catch { hlas('Tenhle soubor není autorský profil.'); } finally { t.value = ''; } }
   if (t.id === 'rada-kde') radaKde = t.value;
   if (t.dataset.b && t.dataset.b.startsWith('cu.')) kresli();
   if (/^(re|li|sv)\./.test(t.dataset.b || '') && t.tagName === 'SELECT') kresli();
