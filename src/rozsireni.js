@@ -96,7 +96,7 @@ Object.assign(PROMPTY, {
   radaHlas(b, ch, role) {
     const text = ch ? ch.text : b.chapters.filter(c => c.text.trim()).map(c => `### ${nazev(b, c)}\n${c.text}`).join('\n\n');
     return {
-      system: `Jsi ${ROLE[role][0]} v redakční radě a posuzuješ ${ch ? 'kapitolu' : 'rukopis'}. ${ROLE[role][1]}\n\n${ZASADY}\n\nNapiš svůj vlastní posudek, 150 až 300 slov, prostý text. Vyber nejvýš tři věci, které jsou pro tebe opravdu důležité. U každé uveď konkrétní místo, proč vadí nebo funguje, co to udělá se čtenářem a co s tím.`,
+      system: `Jsi ${ROLE[role][0]} v redakční radě a posuzuješ ${ch ? 'kapitolu' : 'rukopis'}. ${ROLE[role][1]}\n\n${ZASADY}\n\nNapiš svůj vlastní posudek, 150 až 300 slov, prostý text. Vyber nejvýš tři věci, které jsou pro tebe opravdu důležité. U každé uveď konkrétní místo, proč vadí nebo funguje, co to udělá se čtenářem a co s tím.${profilBlok(S.voice)}`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, null)}\n${ch ? dejBlok(b, ch) : ''}\n<text>\n${text}\n</text>`,
     };
   },
@@ -120,7 +120,7 @@ Object.assign(PROMPTY, {
   },
   procNe(b, voice, ch, vyber) {
     return {
-      system: `Jsi redaktorka. Vysvětli autorce, proč označená pasáž funguje nebo nefunguje. Buď konkrétní: co přesně, na kterém slově nebo větě, co to udělá se čtenářem, a dvě různé cesty, co s tím. Když je pasáž v pořádku, řekni to. Nejvýš 10 vět, prostý text.\n\n${ZASADY}`,
+      system: `Jsi redaktorka. Vysvětli autorce, proč označená pasáž funguje nebo nefunguje. Buď konkrétní: co přesně, na kterém slově nebo větě, co to udělá se čtenářem, a dvě různé cesty, co s tím. Když je pasáž v pořádku, řekni to. Nejvýš 10 vět, prostý text.\n\n${ZASADY}${profilBlok(voice)}`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, ch)}\n<kapitola>\n${ch.text}\n</kapitola>\n<oznacena_pasaz>\n${vyber}\n</oznacena_pasaz>`,
     };
   },

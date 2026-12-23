@@ -180,7 +180,11 @@ const REMESLO = `ŘEMESLO
 - Emoci můžeš pojmenovat přímo, když je to přesné a osobité. Nehledej symbolické gesto jen proto, abys nenapsala „bylo jí smutno“. Co už čtenář pochopil, nevysvětluj.
 - Postava nemusí rozumět sama sobě, být sympatická ani jednat rozumně. Její rozhodnutí ale musí být z její povahy pochopitelné. Ne každou vlastnost vysvětluje trauma.
 - Prostředí ukaž přes to, čeho si všimne právě tahle postava, a proč.
-- Důležité momenty ukaž ve scéně. Nedůležité přesuny a dny shrň jednou větou.
+- Scéna má vnější děj (co se stane) a vnitřní děj (myšlenky, vzpomínky, představy, obavy, rozhodování). Vnitřní může být klidně delší. I banální činnost ho může otevřít a změna na konci scény může být jen uvnitř.
+- Lidé prožívají i to, co se nestalo: představují si, co si druhý pomyslí a co řekne, a mají z toho skutečný smutek nebo stud. Čtenář musí poznat, co je představa a co skutečnost. Ne každá postava ale přemýšlí katastroficky nebo dlouze.
+- Emoce má příčinu. Ukaž cestu k ní, ne její název z učebnice.
+- Délka odpovídá tomu, co situace pro postavu znamená, ne jak dlouho trvala. Pár vteřin může být stránka, týden jedna věta.
+- Rozvíjej přidáváním: každý další detail přinese nový význam, asociaci, rozpor nebo následek.
 - Žádné výklady. Informace přijde ve chvíli, kdy ji čtenář potřebuje, uvnitř děje.
 - Dialog: lidé si odpovídají nepřímo, skáčou si do řeči, něco zamlčí. Každý mluví po svém podle karty.
 - Neopakuj emoci, která už zazněla. Další scéna musí být o krok dál.
@@ -206,6 +210,9 @@ Text musí znít, jako by ho napsala ona sama. Když si podklady odporují, plat
 Je to hlas vyprávění. Postavy v dialozích mluví každá po svém podle karty, ne všechny jsou stejně vtipné a výřečné jako ona. Vnitřní hlas pohledové postavy se jejímu hlasu blíží, ale pořád patří té postavě.
 ${voice.rules.trim() ? `\n<autorsky_profil>\n${voice.rules.trim()}\n</autorsky_profil>\n` : ''}${vzory.length ? `\n<schvalene_formulace>\nUkazují směr. Nekopíruj je do textu a nedělej z nich šablonu.\n${vzory.map(x => `- Ano: ${x.good.trim()}${x.bad.trim() ? `\n  Ne: ${x.bad.trim()}` : ''}`).join('\n')}\n</schvalene_formulace>\n` : ''}${voice.profile.trim() ? `\n<rozbor_hlasu>\n${voice.profile.trim()}\n</rozbor_hlasu>\n` : ''}${voice.banned.trim() ? `\n<cemu_se_vyhybat>\n${voice.banned.trim()}\n</cemu_se_vyhybat>\n` : ''}${ukazky ? `\nJejí vlastní texty. Ber z nich jen způsob řeči, neopisuj celé věty a neber z nich fakta, jména ani události:\n${ukazky}` : '\nJejí vlastní texty zatím nejsou. Piš přirozenou současnou češtinou, prostě a bez ozdob.'}`;
 }
+
+// pro role, které text posuzují: co je záměr, ne chyba
+const profilBlok = voice => (voice.rules.trim() ? `\n\n<autorsky_profil>\nTakhle autorka píše záměrně. Co profil chce nebo dovoluje, není chyba. Má přednost před obecnými pravidly řemesla.\n${voice.rules.trim()}\n</autorsky_profil>` : '');
 
 function technikyBlok(voice) {
   const zap = Object.keys(TECHNIKY).filter(k => +voice.tech[k] > 0);
@@ -327,10 +334,12 @@ CO HLÍDÁŠ
 - realita: co se nemůže stát. Zranění a únava, čas a vzdálenosti, počasí a roční doba, peníze, předpisy a postupy v práci, jak funguje tělo.
 - vysvetleni: slovo, osoba, místo nebo událost, které čtenář nemá odkud znát, protože nejsou v seznamu „co už čtenář ví“, text je nevysvětlil a nejsou všeobecně známé. Záměrné tajemství, u kterého je jasné, že se vysvětlí později, chyba není.
 - navaznost: rozpor s předchozími kapitolami, vztahy a potvrzenými fakty světa knihy nebo uvnitř kapitoly (kdo kde je, co má na sobě, kolikátého je, věk, roční doba, a jestli postava ví něco, co ještě vědět nemůže).
-- remeslo: skákání mezi hlavami v jedné scéně, dlouhý výklad, scéna bez cíle nebo změny, opakování stejné emoce, uspěchané rozuzlení, dialog, který zní jako z papíru, obecně pojmenovaná emoce, která by seděla na kohokoli (přesné a osobité pojmenování je v pořádku), vysvětlování toho, co už čtenář pochopil, terapeutický slovník v rozhovoru, osudovost a klišé. U milostné linky: zamilování bez podkladu, přitažlivost místo skutečného sbližování, hádka, kterou by vyřešila jedna přirozená věta, změna povahy bez důvodu, vynucené štěstí${pasti ? `, a také: ${pasti}` : ''}.
+- remeslo: skákání mezi hlavami v jedné scéně, výklad informací mimo děj, scéna, po které je všechno stejné uvnitř i venku, opakování téhož bez nového významu, uspěchané rozuzlení, dialog, který zní jako z papíru, obecně pojmenovaná emoce, která by seděla na kohokoli (přesné a osobité pojmenování je v pořádku), vysvětlování toho, co už čtenář pochopil, terapeutický slovník v rozhovoru, osudovost a klišé. U milostné linky: zamilování bez podkladu, přitažlivost místo skutečného sbližování, hádka, kterou by vyřešila jedna přirozená věta, změna povahy bez důvodu, vynucené štěstí${pasti ? `, a také: ${pasti}` : ''}.
 
 PRAVIDLA
-- Chyba není: hovorový výraz, vulgarismus, krátká nebo neúplná věta, ironie, nejednoznačnost, nepříjemná postava, neobvyklé rozhodnutí, nevysvětlená emoce ani záměrně nedokonalá komunikace.
+- Chyba není: hovorový výraz, vulgarismus, krátká nebo neúplná věta, ironie, nejednoznačnost, nepříjemná postava, neobvyklé rozhodnutí, nevysvětlená emoce ani záměrně nedokonalá komunikace. Ani dlouhá introspekce, odbočky, nepravidelná souvětí, syrové a nelichotivé detaily nebo scéna, ve které se navenek skoro nic neděje.
+- Myšlenky postavy jsou její pohled, ne objektivní pravda. Rozlišuj, co se opravdu stalo a co si jen představuje, čeho se bojí nebo co si nalhává. Představa není rozpor ani nesmysl a do summary, timeline, explained, relations ani world ji nezapisuj jako skutečnost.
+- Když navrhuješ zkrácení, řekni, která věta jen opakuje už řečené a proč o nic nepřijdeme.
 - U každé připomínky poctivě uveď nature: „chyba“ (nemůže to tak být), „doporuceni“ (dramaturgie nebo styl, text by fungoval líp), „vkus“ (tvůj subjektivní dojem). Do fix napiš i to, čemu změna pomůže.
 - Když text funguje, nic nehledej.
 - quote musí být doslovný souvislý úryvek z kapitoly, nejvýš jedna věta.
@@ -350,7 +359,7 @@ Vrať jen JSON v tomhle tvaru:
 "threads_closed":["id z otevřených nitek, které tahle kapitola vyřešila"],
 "states":[{"name":"jméno postavy","state":"na konci kapitoly: zranění, nálada, co nově ví, kde je"}],
 "new_characters":[{"name":"","role":"","looks":"","traits":"","speech":""}]}
-Do new_characters dej jen pojmenované postavy, které nemají kartu a nejspíš se vrátí. Do threads_opened nedávej nitky, které už v seznamu jsou. Scenes jsou v pořadí, jak je odděluje řádek ***. Do relations dej jen vztahy, které se v kapitole ukázaly nebo změnily, každý směr zvlášť. Do world jen to, co se nejspíš vrátí a ještě v seznamu není. Curve je tvůj odhad 0 až 10 za celou kapitolu.`,
+Do new_characters dej jen pojmenované postavy, které nemají kartu a nejspíš se vrátí. Do threads_opened nedávej nitky, které už v seznamu jsou.${profilBlok(voice)} Scenes jsou v pořadí, jak je odděluje řádek ***. Do relations dej jen vztahy, které se v kapitole ukázaly nebo změnily, každý směr zvlášť. Do world jen to, co se nejspíš vrátí a ještě v seznamu není. Curve je tvůj odhad 0 až 10 za celou kapitolu.`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, ch)}\n${dejBlok(b, ch)}
 ${schvalne.length ? `<autorka_uz_rekla_ze_je_to_schvalne>\n${schvalne.map(x => '- ' + x).join('\n')}\n</autorka_uz_rekla_ze_je_to_schvalne>\n` : ''}<kapitola>
 ${hlavickaKapitoly(ch)}
@@ -403,7 +412,7 @@ Vrať jen JSON: {"branches":[{"title":"krátký název","brief":"obsah další k
 Jako čtenářka odpověz: kde ti utekla pozornost, kde ses ztratila nebo se musela vracet, komu fandíš a kdo tě štve, čemu jsi nevěřila, co čekáš, že se stane.
 Jako kritička hledej příčinu, ne příznak. „Táhne se to“ může znamenat pomalé tempo, ale taky nejasný cíl postavy, opakované scény nebo malé sázky. Pojmenuj, co z toho to je, a ukaž kde.
 
-Vrať jen JSON: {"verdict":"3 až 5 vět, celkový dojem bez okolků","good":["co opravdu funguje a proč, konkrétně"],"reader":[{"question":"otázka","answer":"odpověď s odkazem na konkrétní místo"}],"critic":[{"problem":"skutečná příčina","where":"kapitola nebo krátká citace","advice":"co s tím"}],"first_step":"jediná věc, kterou má udělat jako první"}`,
+Vrať jen JSON: {"verdict":"3 až 5 vět, celkový dojem bez okolků","good":["co opravdu funguje a proč, konkrétně"],"reader":[{"question":"otázka","answer":"odpověď s odkazem na konkrétní místo"}],"critic":[{"problem":"skutečná příčina","where":"kapitola nebo krátká citace","advice":"co s tím"}],"first_step":"jediná věc, kterou má udělat jako první"}${profilBlok(voice)}`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, null)}\n${ch ? dejBlok(b, ch) : ''}\n<text>\n${text}\n</text>`,
     };
   },
@@ -926,7 +935,7 @@ async function prepisVyber() {
   const v = await okno({ nadpis: 'Přepsat označený úsek', telo: `<p class="cit">${e(useknuty.length > 160 ? useknuty.slice(0, 160) + '…' : useknuty)}</p><label class="p">Co s ním?<textarea id="pokyn" placeholder="Třeba: víc dialogu, míň lítosti, ať je to vtipnější"></textarea></label>`, akce: [['vlastni', 'Přepsat podle pokynu', 'hl'], ['ja', 'Víc jako já'], ['plynule', 'Plynuleji'], ['rozvin', 'Rozvinout'], ['kratsi', 'Zkrátit'], ['ukaz', 'Ukázat ve scéně'], ['dialog', 'Lepší dialog'], ['emoce', 'Silnější emoce'], ['jinak', 'Úplně jinak'], ['proc', 'Proč to nefunguje?'], ['', 'Zrušit', 't']] });
   if (!v) return;
   if (v === 'proc') { const o = await ai(PROMPTY.procNe(b, S.voice, ch, useknuty), { popis: 'Čtu tu pasáž', json: false }); if (o && await okno({ nadpis: 'Co s tou pasáží', telo: `<p style="white-space:pre-wrap">${e(o)}</p>`, akce: [['uloz', 'Uložit jako poznámku'], ['', 'Zavřít', 't']] }) === 'uloz') { ch.notes.push({ quote: useknuty.trim(), text: o }); zmena(); kresli(); } return; }
-  const pokyn = { plynule: 'Zlepši plynulost a rytmus. Slova a obsah měň co nejmíň.', rozvin: 'Rozviň to: přidej konkrétní detaily, jednání a reakce. Žádné nové zvraty.', dialog: 'Uprav dialog, ať zní jako skuteční lidé: neúplné věty, uhýbání, každý po svém.', emoce: 'Posil emoci: přesněji, konkrétněji a osobitěji, klidně ji i pojmenuj. Bez metafor a tělesných reakcí.', jinak: 'Napiš to úplně jiným způsobem se stejným výsledkem v ději.', ja: 'Přepiš to, ať to zní víc jako autorka podle ukázek jejího hlasu. Obsah nech stejný.', kratsi: 'Zkrať to zhruba na polovinu, nech to nejsilnější.', ukaz: 'Místo shrnutí to ukaž jako živou scénu s jednáním a dialogem.', vlastni: document.getElementById('pokyn').value.trim() }[v];
+  const pokyn = { plynule: 'Zlepši plynulost a rytmus. Slova a obsah měň co nejmíň.', rozvin: 'Rozviň to dovnitř i ven: co postava čeká, čeho se bojí, co si představuje, co jí to připomíná a jak to změní, co udělá. Použij jen to, co sem patří. Každá věta ať přidá něco nového. Žádné nové zvraty.', dialog: 'Uprav dialog, ať zní jako skuteční lidé: neúplné věty, uhýbání, každý po svém.', emoce: 'Posil emoci: přesněji, konkrétněji a osobitěji, klidně ji i pojmenuj. Bez metafor a tělesných reakcí.', jinak: 'Napiš to úplně jiným způsobem se stejným výsledkem v ději.', ja: 'Přepiš to, ať to zní víc jako autorka podle ukázek jejího hlasu. Obsah nech stejný.', kratsi: 'Zkrať to. Vyhoď jen to, co opakuje už řečený význam, a nech asociace, představy a rozpory, které něco přidávají. Syrová místa neuhlazuj.', ukaz: 'Místo shrnutí to ukaž jako živou scénu s jednáním a dialogem.', vlastni: document.getElementById('pokyn').value.trim() }[v];
   if (!pokyn) return hlas('Napiš, co se má změnit.');
   const o = await ai(PROMPTY.prepis(b, S.voice, ch, useknuty, pokyn), { popis: 'Přepisuju označený úsek', psat: true });
   if (!o) return;
@@ -1422,7 +1431,7 @@ Object.assign(PROMPTY, {
   radaHlas(b, ch, role) {
     const text = ch ? ch.text : b.chapters.filter(c => c.text.trim()).map(c => `### ${nazev(b, c)}\n${c.text}`).join('\n\n');
     return {
-      system: `Jsi ${ROLE[role][0]} v redakční radě a posuzuješ ${ch ? 'kapitolu' : 'rukopis'}. ${ROLE[role][1]}\n\n${ZASADY}\n\nNapiš svůj vlastní posudek, 150 až 300 slov, prostý text. Vyber nejvýš tři věci, které jsou pro tebe opravdu důležité. U každé uveď konkrétní místo, proč vadí nebo funguje, co to udělá se čtenářem a co s tím.`,
+      system: `Jsi ${ROLE[role][0]} v redakční radě a posuzuješ ${ch ? 'kapitolu' : 'rukopis'}. ${ROLE[role][1]}\n\n${ZASADY}\n\nNapiš svůj vlastní posudek, 150 až 300 slov, prostý text. Vyber nejvýš tři věci, které jsou pro tebe opravdu důležité. U každé uveď konkrétní místo, proč vadí nebo funguje, co to udělá se čtenářem a co s tím.${profilBlok(S.voice)}`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, null)}\n${ch ? dejBlok(b, ch) : ''}\n<text>\n${text}\n</text>`,
     };
   },
@@ -1446,7 +1455,7 @@ Object.assign(PROMPTY, {
   },
   procNe(b, voice, ch, vyber) {
     return {
-      system: `Jsi redaktorka. Vysvětli autorce, proč označená pasáž funguje nebo nefunguje. Buď konkrétní: co přesně, na kterém slově nebo větě, co to udělá se čtenářem, a dvě různé cesty, co s tím. Když je pasáž v pořádku, řekni to. Nejvýš 10 vět, prostý text.\n\n${ZASADY}`,
+      system: `Jsi redaktorka. Vysvětli autorce, proč označená pasáž funguje nebo nefunguje. Buď konkrétní: co přesně, na kterém slově nebo větě, co to udělá se čtenářem, a dvě různé cesty, co s tím. Když je pasáž v pořádku, řekni to. Nejvýš 10 vět, prostý text.\n\n${ZASADY}${profilBlok(voice)}`,
       user: `${knihaBlok(b)}\n${postavyBlok(b, ch)}\n<kapitola>\n${ch.text}\n</kapitola>\n<oznacena_pasaz>\n${vyber}\n</oznacena_pasaz>`,
     };
   },
